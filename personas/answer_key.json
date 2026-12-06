@@ -1,0 +1,84 @@
+{
+  "bands": {
+    "high": [
+      7,
+      9
+    ],
+    "mid": [
+      4,
+      6
+    ],
+    "low": [
+      1,
+      3
+    ]
+  },
+  "axes": [
+    "execution_leverage",
+    "steering",
+    "engineering_quality",
+    "product_thinking",
+    "planning"
+  ],
+  "personas": {
+    "architect": {
+      "execution_leverage": "mid",
+      "steering": "mid",
+      "engineering_quality": "high",
+      "product_thinking": "mid",
+      "planning": "high"
+    },
+    "velocity": {
+      "execution_leverage": "high",
+      "steering": "mid",
+      "engineering_quality": "low",
+      "product_thinking": "mid",
+      "planning": "low"
+    },
+    "guardian": {
+      "execution_leverage": "low",
+      "steering": "high",
+      "engineering_quality": "high",
+      "product_thinking": "mid",
+      "planning": "mid"
+    },
+    "product": {
+      "execution_leverage": "mid",
+      "steering": "mid",
+      "engineering_quality": "low",
+      "product_thinking": "high",
+      "planning": "mid"
+    },
+    "steerer": {
+      "execution_leverage": "mid",
+      "steering": "high",
+      "engineering_quality": "mid",
+      "product_thinking": "mid",
+      "planning": "low"
+    },
+    "delegator": {
+      "execution_leverage": "mid",
+      "steering": "low",
+      "engineering_quality": "low",
+      "product_thinking": "low",
+      "planning": "low"
+    },
+    "nightowl": {
+      "execution_leverage": "high",
+      "steering": "mid",
+      "engineering_quality": "mid",
+      "product_thinking": "mid",
+      "planning": "low"
+    },
+    "allrounder": {
+      "execution_leverage": "high",
+      "steering": "high",
+      "engineering_quality": "high",
+      "product_thinking": "high",
+      "planning": "high"
+    }
+  },
+  "notes": {
+    "delegator.engineering_quality": "Changed mid -> low on 2026-12-04. The spec table left it open and mid was a controller default; two blind judges scored the human's engineering asks (none) as low, which matches the persona's intent."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "agent-quotient",
+  "owner": {
+    "name": "Osama Kayyali"
+  },
+  "plugins": [
+    {
+      "name": "aq",
+      "source": "./",
+      "description": "AQ (Agent Quotient): scores how you work with Claude Code and Codex, locally, scored by your own session."
+    }
+  ]
+}

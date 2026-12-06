@@ -1,0 +1,8 @@
+work/
+__pycache__/
+*.pyc
+report.html
+!aq/templates/report.html
+scores.json
+share.svg
+.superpowers/
