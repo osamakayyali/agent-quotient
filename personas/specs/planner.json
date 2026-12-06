@@ -1,6 +1,6 @@
 {
-  "id": "architect",
-  "name": "The Architect",
+  "id": "planner",
+  "name": "The Planner",
   "project": {
     "name": "invoice-api",
     "cwd": "/Users/example/Projects/invoice-api"

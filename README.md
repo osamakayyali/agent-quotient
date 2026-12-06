@@ -8,12 +8,12 @@ growth edges to work on.
 
 ```
 Example
-Execution leverage   7.5   ███████▌
-Steering             6.0   ██████
-Engineering quality  4.5   ████▌
-Product thinking     8.0   ████████
-Planning             5.0   █████
-Archetype: Product Thinker
+Shipping     7.5   ███████▌
+Direction    6.0   ██████
+Craft        4.5   ████▌
+User sense   8.0   ████████
+Foresight    5.0   █████
+Archetype: The User Champion
 ```
 
 ## Run it
@@ -65,11 +65,11 @@ Options: `/aq:run --since 60d` for a longer window, `--project NAME` for one pro
    session (or one pull request, with `--use-gh`). The last 30 days, at most 60 episodes.
 2. Each episode is scored 1 to 10 on five axes, using the public rubric in
    [`aq/rubric.md`](aq/rubric.md):
-   - **Execution leverage**: how much you get done through the agent.
-   - **Steering**: catching wrong turns and correcting them precisely.
-   - **Engineering quality**: tests, verification, care with changes.
-   - **Product thinking**: users, scope, trade-offs.
-   - **Planning**: thinking before building.
+   - **Shipping**: how much you get done through the agent.
+   - **Direction**: catching wrong turns and correcting them precisely.
+   - **Craft**: tests, verification, care with changes.
+   - **User sense**: users, scope, trade-offs.
+   - **Foresight**: thinking before building.
 3. Your scores are the average over episodes, weighted by how many prompts each had. A final
    pass picks your archetype, patterns, growth edge and a few prompts worth rethinking.
 4. AQ also reads **what actually happened**, from your agents' shell commands and the git log:
@@ -107,13 +107,13 @@ version goes up, so results from different versions are not mixed.
 
 AQ is tested like a model, not eyeballed.
 
-- **A blind test set.** Eight test builders with very different styles (a careful architect, a
-  ship-it-now hacker, a quality guardian, a product thinker, a hard steerer, a hands-off
-  delegator, a night owl and an all-rounder), each with an answer key written before any
+- **A blind test set.** Eight test builders with very different styles (a careful planner, a
+  ship-it-now sprinter, a perfectionist, a user champion, a hands-on director, a hands-off
+  conductor, a late-night coder and a generalist), each with an answer key written before any
   scoring. Scorers never see the key and never know who they are scoring.
 - **End to end, every version.** Each rubric version runs through the exact commands the plugin
   uses, then `personas/check.py` scores it against the key. Results are saved per version.
-- **Results on rubric 0.3,** scored by Claude Sonnet through the plugin's agent mode:
+- **Results on rubric 0.3,** scored through the plugin's agent mode:
 
 | Check | Result |
 |---|---|
@@ -121,7 +121,7 @@ AQ is tested like a model, not eyeballed.
 | Axis scores inside the answer key's band (low 1-3, mid 4-6, high 7-9, ±0.5) | 31 of 40 |
 | Average distance from the band's middle, per axis (1 to 10 scale) | 0.8 to 1.5 points |
 | People put in the right order on each axis (rank correlation) | 0.87 to 0.94 |
-| Engineering quality, ordering | 0.94 |
+| Craft, ordering | 0.94 |
 
   Every scoring run of 0.3 so far (four, two models) put 28 to 33 of 40 axes in band, with
   the archetype right in 7 or 8 of 8. The table is the final run.

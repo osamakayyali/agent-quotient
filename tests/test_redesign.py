@@ -26,12 +26,12 @@ class Levels(unittest.TestCase):
             self.assertEqual(sorted(levels.anchors(axis)), [2, 5, 8])
 
     def test_next_step_targets_the_band_above(self):
-        self.assertEqual(levels.next_step("planning", 2.0)["target"], 5)
-        self.assertEqual(levels.next_step("planning", 5.0)["heading"], "Next level: Strong")
-        self.assertEqual(levels.next_step("planning", 9.5)["heading"], "What keeps you Exceptional")
-        self.assertIsNone(levels.next_step("planning", 7.0)["example"])
-        self.assertTrue(levels.next_step("planning", 5.0)["example"])
-        self.assertIsNone(levels.next_step("planning", None))
+        self.assertEqual(levels.next_step("foresight", 2.0)["target"], 5)
+        self.assertEqual(levels.next_step("foresight", 5.0)["heading"], "Next level: Strong")
+        self.assertEqual(levels.next_step("foresight", 9.5)["heading"], "What keeps you Exceptional")
+        self.assertIsNone(levels.next_step("foresight", 7.0)["example"])
+        self.assertTrue(levels.next_step("foresight", 5.0)["example"])
+        self.assertIsNone(levels.next_step("foresight", None))
 
     def test_example_prompt_takes_double_or_single_quotes(self):
         self.assertEqual(levels.example_prompt('say "plan this first, no code" now'), "plan this first, no code")
@@ -46,16 +46,16 @@ class Levels(unittest.TestCase):
 
     def test_deltas(self):
         now = {a: 6.0 for a in AXES}
-        before = {"axes": dict(now, planning=4.5, steering=None)}
+        before = {"axes": dict(now, foresight=4.5, direction=None)}
         d = levels.deltas(now, before)
-        self.assertEqual(d["planning"], 1.5)
-        self.assertIsNone(d["steering"])
-        self.assertEqual(d["execution_leverage"], 0.0)
+        self.assertEqual(d["foresight"], 1.5)
+        self.assertIsNone(d["direction"])
+        self.assertEqual(d["shipping"], 0.0)
 
 
 class Charts(unittest.TestCase):
     def test_ruler_parses_and_marks_every_episode(self):
-        svg = charts.ruler_svg("Planning", 6.2, [5, 5, 6, 8.5], (5.0, 6.6), others=[4, 5, 6, 7], percentile=55)
+        svg = charts.ruler_svg("Foresight", 6.2, [5, 5, 6, 8.5], (5.0, 6.6), others=[4, 5, 6, 7], percentile=55)
         root = ET.fromstring(svg)
         circles = [c for c in root.iter("{http://www.w3.org/2000/svg}circle")] or list(root.iter("circle"))
         self.assertEqual(len(circles), 5)
@@ -63,7 +63,7 @@ class Charts(unittest.TestCase):
         self.assertNotIn("http", svg)
 
     def test_ruler_without_scores(self):
-        ET.fromstring(charts.ruler_svg("Planning", None, [], None))
+        ET.fromstring(charts.ruler_svg("Foresight", None, [], None))
 
     def test_swarm_stacks_close_dots(self):
         self.assertEqual(charts._swarm([10, 12, 30, 11]), [0, 1, 0, 2])
@@ -85,7 +85,7 @@ class Benchmark(unittest.TestCase):
         data = benchmark.build(records(5) + [{"aq": {"axes": "bad"}}, "junk"])
         slot = data["versions"][RUBRIC_VERSION]
         self.assertEqual(slot["n"], 5)
-        self.assertEqual(slot["axes"]["planning"], sorted(slot["axes"]["planning"]))
+        self.assertEqual(slot["axes"]["foresight"], sorted(slot["axes"]["foresight"]))
         self.assertEqual(sum(slot["archetypes"].values()), 5)
 
     def test_hidden_below_minimum(self):
@@ -96,10 +96,10 @@ class Benchmark(unittest.TestCase):
 
     def test_axis_with_too_few_scores_is_dropped(self):
         data = benchmark.build(records(25))
-        data["versions"][RUBRIC_VERSION]["axes"]["planning"] = [5.0, 6.0]
+        data["versions"][RUBRIC_VERSION]["axes"]["foresight"] = [5.0, 6.0]
         slot = benchmark.for_version(data, RUBRIC_VERSION)
-        self.assertEqual(slot["axes"]["planning"], [])
-        self.assertEqual(len(slot["axes"]["steering"]), 25)
+        self.assertEqual(slot["axes"]["foresight"], [])
+        self.assertEqual(len(slot["axes"]["direction"]), 25)
 
     def test_percentile_counts_ties_as_half(self):
         self.assertEqual(benchmark.percentile([1, 2, 3, 4, 5], 3), 50)

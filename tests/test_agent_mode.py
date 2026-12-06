@@ -52,7 +52,7 @@ class AgentMode(CliCase):
         saved = json.loads((self.work / "scores" / (ep_id + ".json")).read_text())
         self.assertEqual(saved["status"], "judged")
         self.assertEqual(saved["judge"], "agent")
-        self.assertEqual(saved["scores"]["planning"], 7)
+        self.assertEqual(saved["scores"]["foresight"], 7)
         _, pending, _ = self.run_cli(["pending", "--work", str(self.work)])
         self.assertNotIn(ep_id, pending.split())
 
@@ -65,10 +65,10 @@ class AgentMode(CliCase):
     def test_bad_submit_is_rejected_with_reasons_and_saves_nothing(self):
         ep_id = self.ids[0]
         bad = score_answer(ep_id)
-        bad["scores"]["planning"] = 11
+        bad["scores"]["foresight"] = 11
         code, _, err = self.submit(ep_id, bad)
         self.assertEqual(code, 1)
-        self.assertIn("planning", err)
+        self.assertIn("foresight", err)
         self.assertFalse((self.work / "scores" / (ep_id + ".json")).exists())
 
     def test_submit_for_the_wrong_episode_is_rejected(self):

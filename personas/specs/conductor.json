@@ -1,6 +1,6 @@
 {
- "id": "delegator",
- "name": "Hands-off Delegator",
+ "id": "conductor",
+ "name": "The Conductor",
  "project": {
   "name": "ops-dashboard",
   "cwd": "/Users/example/Projects/ops-dashboard"

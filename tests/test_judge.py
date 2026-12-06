@@ -8,7 +8,7 @@ from aq import judge
 from aq.episodes import Episode
 from aq.rubric import ARCHETYPES, JUDGE_MARKER, RUBRIC_VERSION
 
-AXES = ("execution_leverage", "steering", "engineering_quality", "product_thinking", "planning")
+AXES = ("shipping", "direction", "craft", "user_sense", "foresight")
 EXCERPT = "[prompt] no. stats, not replay\n[shell] exec_command\n[reply] Ported stats.\n[prompt] add --json to stats"
 
 
@@ -32,15 +32,15 @@ def valid_score(**over):
         "reasons": {a: "no evidence" for a in AXES},
         "quotes": ["no. stats, not replay"],
     }
-    obj["scores"]["steering"] = 7.5
+    obj["scores"]["direction"] = 7.5
     obj.update(over)
     return obj
 
 
 def valid_report(**over):
     obj = {
-        "archetype": "Hard Steerer",
-        "secondary": "Night Owl",
+        "archetype": "The Director",
+        "secondary": "The Late Shift",
         "patterns": [{"title": "Corrects fast", "summary": "Stops wrong turns early.", "quotes": ["no. stats"]}],
         "growth_edge": [{"title": "Plan first", "advice": "Ask for a plan before porting a command."},
                         {"title": "Keep tests", "advice": "Do not skip tests when in a hurry."},
@@ -87,20 +87,20 @@ class ValidateEpisodeScore(unittest.TestCase):
 
     def test_out_of_range_rejected(self):
         obj = valid_score()
-        obj["scores"]["planning"] = 11
+        obj["scores"]["foresight"] = 11
         errors = judge.validate_episode_score(obj)
-        self.assertTrue(any("planning" in e for e in errors))
+        self.assertTrue(any("foresight" in e for e in errors))
 
     def test_bad_values_rejected(self):
         cases = {
-            "half step": lambda o: o["scores"].update(planning=6.3),
-            "zero": lambda o: o["scores"].update(planning=0.5),
-            "bool": lambda o: o["scores"].update(planning=True),
-            "string": lambda o: o["scores"].update(planning="7"),
-            "missing axis": lambda o: o["scores"].pop("planning"),
+            "half step": lambda o: o["scores"].update(foresight=6.3),
+            "zero": lambda o: o["scores"].update(foresight=0.5),
+            "bool": lambda o: o["scores"].update(foresight=True),
+            "string": lambda o: o["scores"].update(foresight="7"),
+            "missing axis": lambda o: o["scores"].pop("foresight"),
             "extra axis": lambda o: o["scores"].update(vibes=5),
-            "missing reason": lambda o: o["reasons"].pop("steering"),
-            "long reason": lambda o: o["reasons"].update(steering="x" * 201),
+            "missing reason": lambda o: o["reasons"].pop("direction"),
+            "long reason": lambda o: o["reasons"].update(direction="x" * 201),
             "too many quotes": lambda o: o.update(quotes=["a", "b", "c", "d"]),
             "long quote": lambda o: o.update(quotes=["q" * 161]),
             "no id": lambda o: o.pop("episode_id"),
@@ -144,13 +144,13 @@ class JudgeEpisode(unittest.TestCase):
         runner = FakeRunner(claude_out("Scores:\n```json\n%s\n```" % json.dumps(valid_score())))
         result = judge.judge_episode(make_episode(), "claude", runner=runner)
         self.assertEqual(result["status"], "judged")
-        self.assertEqual(result["scores"]["steering"], 7.5)
+        self.assertEqual(result["scores"]["direction"], 7.5)
         self.assertEqual(result["prompt_count"], 2)
         self.assertEqual(result["content_hash"], "h" * 64)
         self.assertEqual(result["rubric_version"], RUBRIC_VERSION)
         self.assertEqual(result["judge"], "claude")
         cmd, kw = runner.calls[0]
-        self.assertEqual(cmd, ["claude", "-p", "--output-format", "json", "--model", "sonnet",
+        self.assertEqual(cmd, ["claude", "-p", "--output-format", "json",
                                "--tools", "", "--strict-mcp-config", "--no-session-persistence"])
         self.assertNotIn("--bare", cmd)
         self.assertIn(EXCERPT, kw["input"])
@@ -182,11 +182,11 @@ class JudgeEpisode(unittest.TestCase):
 
     def test_reply_quotes_dropped_and_long_reason_trimmed(self):
         obj = valid_score(quotes=["Ported stats.", "add --json to stats"])
-        obj["reasons"]["planning"] = "x" * 250
+        obj["reasons"]["foresight"] = "x" * 250
         runner = FakeRunner(claude_out(json.dumps(obj)))
         result = judge.judge_episode(make_episode(), "claude", runner=runner)
         self.assertEqual(result["quotes"], ["add --json to stats"])
-        self.assertEqual(len(result["reasons"]["planning"]), 200)
+        self.assertEqual(len(result["reasons"]["foresight"]), 200)
         self.assertEqual(len(runner.calls), 1)
 
     def test_retry_then_unjudged(self):
@@ -199,11 +199,11 @@ class JudgeEpisode(unittest.TestCase):
 
     def test_retry_after_out_of_range_then_success(self):
         bad = valid_score()
-        bad["scores"]["planning"] = 11
+        bad["scores"]["foresight"] = 11
         runner = FakeRunner(claude_out(json.dumps(bad)), claude_out(json.dumps(valid_score())))
         result = judge.judge_episode(make_episode(), "claude", runner=runner)
         self.assertEqual(result["status"], "judged")
-        self.assertIn("planning", runner.calls[1][1]["input"].split("previous answer")[-1])
+        self.assertIn("foresight", runner.calls[1][1]["input"].split("previous answer")[-1])
 
     def test_cli_failures_stop_without_retry(self):
         err = json.dumps({"type": "result", "is_error": True, "result": "Credit balance too low"})
@@ -261,10 +261,10 @@ class BandEdges(unittest.TestCase):
     def test_scores_between_bands_are_rejected(self):
         for v in (3.5, 6.5):
             obj = valid_score()
-            obj["scores"]["planning"] = v
+            obj["scores"]["foresight"] = v
             self.assertTrue(any("between two bands" in e for e in judge.validate_episode_score(obj)), v)
         obj = valid_score()
-        obj["scores"]["planning"] = 7.5
+        obj["scores"]["foresight"] = 7.5
         self.assertEqual(judge.validate_episode_score(obj), [])
 
 
@@ -294,7 +294,7 @@ class Prompts(unittest.TestCase):
         self.assertIn(EXCERPT, prompt)
         self.assertIn('"interrupts": 1', prompt)
         self.assertIn("ep-abc123def456", prompt)
-        self.assertNotIn("#### Night Owl", prompt)
+        self.assertNotIn("#### The Late Shift", prompt)
 
     def test_episode_prompt_shows_outcomes(self):
         ep = make_episode()
@@ -309,7 +309,7 @@ class Prompts(unittest.TestCase):
                                            {"crash_out": "WHY " + secret, "night_share_22_to_3": 0.5})
         self.assertNotIn(secret, prompt)
         self.assertIn("night_share_22_to_3", prompt)
-        self.assertIn("#### Night Owl", prompt)
+        self.assertIn("#### The Late Shift", prompt)
 
     def test_report_prompt_skips_unjudged(self):
         prompt = judge.build_report_prompt(
@@ -325,7 +325,7 @@ class JudgeReport(unittest.TestCase):
         runner = FakeRunner(claude_out(json.dumps(valid_report())))
         signals = {"night_share_22_to_3": 0.3, "cryptic": ["skip tests for now im in a hurry"]}
         result = judge.judge_report(self.scores, signals, "claude", runner=runner)
-        self.assertEqual(result["archetype"], "Hard Steerer")
+        self.assertEqual(result["archetype"], "The Director")
         self.assertEqual(result["status"], "judged")
         self.assertEqual(result["questionable_prompts"][0]["prompt"], "skip tests for now")
 
@@ -342,7 +342,7 @@ class JudgeReport(unittest.TestCase):
         errors = judge.validate_report(valid_report(archetype="Wizard"))
         self.assertTrue(any("archetype" in e for e in errors))
         self.assertNotEqual(judge.validate_report(valid_report(secondary="Wizard")), [])
-        self.assertNotEqual(judge.validate_report(valid_report(secondary="Hard Steerer")), [])
+        self.assertNotEqual(judge.validate_report(valid_report(secondary="The Director")), [])
         runner = FakeRunner(*[claude_out(json.dumps(valid_report(archetype="Wizard")))] * 2)
         result = judge.judge_report(self.scores, {}, "claude", runner=runner)
         self.assertEqual(result["status"], "unjudged")

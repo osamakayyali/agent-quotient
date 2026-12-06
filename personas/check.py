@@ -18,8 +18,8 @@ sys.path.insert(0, str(HERE.parent))
 from aq.compare import BAND_MIDPOINT, compare, in_band  # noqa: E402
 from aq.judge import AXES  # noqa: E402
 
-SHORT = {"execution_leverage": "exec", "steering": "steer", "engineering_quality": "eng",
-         "product_thinking": "product", "planning": "plan"}
+SHORT = {"shipping": "ship", "direction": "dir", "craft": "craft",
+         "user_sense": "user", "foresight": "fore"}
 
 
 def check(run_dir: Path) -> dict:

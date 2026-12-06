@@ -48,8 +48,8 @@ class PersonaEpisodes(unittest.TestCase):
                     self.assertNotIn("sk-ant-", e.excerpt)
                     self.assertNotIn("AKIA", e.excerpt)
 
-    def test_velocity_commit_bursts_group(self):
-        eps = self.episodes("velocity")
+    def test_sprinter_commit_bursts_group(self):
+        eps = self.episodes("sprinter")
         grouped = [e for e in eps if len(e.commits) >= 2]
         self.assertTrue(grouped)
         self.assertTrue(any(len(e.sessions) >= 2 for e in grouped))

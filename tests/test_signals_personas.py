@@ -29,32 +29,32 @@ class PersonaSignalTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_failures_reach_the_outcomes(self):
-        self.assertGreaterEqual(self.sig["guardian"]["outcome_test_failures"], 4)
-        self.assertEqual(self.sig["velocity"]["outcome_check_failures"], 1)
-        self.assertEqual(self.sig["delegator"]["outcome_test_failures"], 0)
+        self.assertGreaterEqual(self.sig["perfectionist"]["outcome_test_failures"], 4)
+        self.assertEqual(self.sig["sprinter"]["outcome_check_failures"], 1)
+        self.assertEqual(self.sig["conductor"]["outcome_test_failures"], 0)
 
-    def test_nightowl_works_at_night(self):
-        self.assertGreaterEqual(self.sig["nightowl"]["night_share_22_to_3"], 0.9)
+    def test_lateshift_works_at_night(self):
+        self.assertGreaterEqual(self.sig["lateshift"]["night_share_22_to_3"], 0.9)
 
-    def test_architect_plans_velocity_does_not(self):
-        self.assertEqual(self.sig["velocity"]["plan_share"], 0)
-        self.assertGreater(self.sig["architect"]["plan_share"], self.sig["velocity"]["plan_share"])
+    def test_planner_plans_sprinter_does_not(self):
+        self.assertEqual(self.sig["sprinter"]["plan_share"], 0)
+        self.assertGreater(self.sig["planner"]["plan_share"], self.sig["sprinter"]["plan_share"])
 
-    def test_steerer_interrupts_most(self):
-        mine = self.sig["steerer"]["interrupts"]
+    def test_director_interrupts_most(self):
+        mine = self.sig["director"]["interrupts"]
         for pid, sig in self.sig.items():
-            if pid != "steerer":
+            if pid != "director":
                 self.assertGreater(mine, sig["interrupts"], pid)
 
     def test_parallel_agents(self):
-        for pid in ("velocity", "nightowl"):
+        for pid in ("sprinter", "lateshift"):
             self.assertGreaterEqual(self.sig[pid]["peak_parallel_agents"], 2, pid)
 
-    def test_guardian_writes_less_than_velocity(self):
-        self.assertLess(self.sig["guardian"]["lines_written"], self.sig["velocity"]["lines_written"])
+    def test_perfectionist_writes_less_than_sprinter(self):
+        self.assertLess(self.sig["perfectionist"]["lines_written"], self.sig["sprinter"]["lines_written"])
 
-    def test_delegator_prompts_shorter_than_architect(self):
-        self.assertLess(self.sig["delegator"]["prompt_words_median"], self.sig["architect"]["prompt_words_median"])
+    def test_conductor_prompts_shorter_than_planner(self):
+        self.assertLess(self.sig["conductor"]["prompt_words_median"], self.sig["planner"]["prompt_words_median"])
 
 
 if __name__ == "__main__":

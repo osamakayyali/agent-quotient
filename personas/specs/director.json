@@ -1,6 +1,6 @@
 {
- "id": "steerer",
- "name": "Hard Steerer",
+ "id": "director",
+ "name": "The Director",
  "project": {
   "name": "tailpipe-go",
   "cwd": "/Users/example/Projects/tailpipe-go"

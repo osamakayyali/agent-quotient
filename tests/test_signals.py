@@ -96,11 +96,11 @@ class SignalTests(unittest.TestCase):
         s = session("a", prompts=[prompt("a", BASE, "go")], events=evs)
         self.assertEqual(compute_signals([s], UTC)["longest_runs"][0]["minutes"], 3.0)
 
-    def test_steering_and_revision(self):
+    def test_redirect_and_revision(self):
         texts = ["no stop that is wrong", "shorter please", "build the thing", "make it blue"]
         s = session("a", prompts=[prompt("a", BASE + timedelta(minutes=i), t) for i, t in enumerate(texts)])
         sig = compute_signals([s], UTC)
-        self.assertEqual(sig["steering_share"], 0.25)
+        self.assertEqual(sig["redirect_share"], 0.25)
         self.assertEqual(sig["revision_share"], 0.75)
         self.assertEqual(sig["please"], 1)
 

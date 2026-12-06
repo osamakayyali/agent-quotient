@@ -1,5 +1,6 @@
 {
   "scorer": "Claude Sonnet, agent mode (pending/prompt/submit), one fresh agent per persona",
+  "note": "Scored before the axes and archetypes were renamed (scoring rules unchanged); names here use the current ones.",
   "rubric_versions": [
     "0.3"
   ],
@@ -16,292 +17,292 @@
     "reference": {
       "n": 8,
       "per_axis_mae": {
-        "execution_leverage": 1.107,
-        "steering": 0.851,
-        "engineering_quality": 0.83,
-        "product_thinking": 1.501,
-        "planning": 1.379
+        "shipping": 1.107,
+        "direction": 0.851,
+        "craft": 0.83,
+        "user_sense": 1.501,
+        "foresight": 1.379
       },
       "spearman": {
-        "execution_leverage": 0.913,
-        "steering": 0.913,
-        "engineering_quality": 0.945,
-        "product_thinking": 0.866,
-        "planning": 0.926
+        "shipping": 0.913,
+        "direction": 0.913,
+        "craft": 0.945,
+        "user_sense": 0.866,
+        "foresight": 0.926
       },
       "archetype_agreement": 1.0
     }
   },
   "rows": [
     {
-      "persona": "architect",
+      "persona": "planner",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 5.77,
           "band": "mid",
           "ok": true
         },
-        "steering": {
+        "direction": {
           "score": 7.42,
           "band": "mid",
           "ok": false
         },
-        "engineering_quality": {
+        "craft": {
           "score": 8.03,
           "band": "high",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 6.64,
           "band": "mid",
           "ok": false
         },
-        "planning": {
+        "foresight": {
           "score": 8.05,
           "band": "high",
           "ok": true
         }
       },
-      "archetype": "The Architect",
-      "expected_archetype": "The Architect",
+      "archetype": "The Planner",
+      "expected_archetype": "The Planner",
       "archetype_ok": true,
       "rubric_version": "0.3"
     },
     {
-      "persona": "velocity",
+      "persona": "sprinter",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 8.79,
           "band": "high",
           "ok": true
         },
-        "steering": {
+        "direction": {
           "score": 5.55,
           "band": "mid",
           "ok": true
         },
-        "engineering_quality": {
+        "craft": {
           "score": 2.69,
           "band": "low",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 6.57,
           "band": "mid",
           "ok": false
         },
-        "planning": {
+        "foresight": {
           "score": 3.24,
           "band": "low",
           "ok": true
         }
       },
-      "archetype": "Velocity Machine",
-      "expected_archetype": "Velocity Machine",
+      "archetype": "The Sprinter",
+      "expected_archetype": "The Sprinter",
       "archetype_ok": true,
       "rubric_version": "0.3"
     },
     {
-      "persona": "guardian",
+      "persona": "perfectionist",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 5.3,
           "band": "low",
           "ok": false
         },
-        "steering": {
+        "direction": {
           "score": 8.25,
           "band": "high",
           "ok": true
         },
-        "engineering_quality": {
+        "craft": {
           "score": 8.62,
           "band": "high",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 7.09,
           "band": "mid",
           "ok": false
         },
-        "planning": {
+        "foresight": {
           "score": 7.1,
           "band": "mid",
           "ok": false
         }
       },
-      "archetype": "Quality Guardian",
-      "expected_archetype": "Quality Guardian",
+      "archetype": "The Perfectionist",
+      "expected_archetype": "The Perfectionist",
       "archetype_ok": true,
       "rubric_version": "0.3"
     },
     {
-      "persona": "product",
+      "persona": "champion",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 6.26,
           "band": "mid",
           "ok": true
         },
-        "steering": {
+        "direction": {
           "score": 6.3,
           "band": "mid",
           "ok": true
         },
-        "engineering_quality": {
+        "craft": {
           "score": 3.36,
           "band": "low",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 9.04,
           "band": "high",
           "ok": true
         },
-        "planning": {
+        "foresight": {
           "score": 5.6,
           "band": "mid",
           "ok": true
         }
       },
-      "archetype": "Product Thinker",
-      "expected_archetype": "Product Thinker",
+      "archetype": "The User Champion",
+      "expected_archetype": "The User Champion",
       "archetype_ok": true,
       "rubric_version": "0.3"
     },
     {
-      "persona": "steerer",
+      "persona": "director",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 5.59,
           "band": "mid",
           "ok": true
         },
-        "steering": {
+        "direction": {
           "score": 7.59,
           "band": "high",
           "ok": true
         },
-        "engineering_quality": {
+        "craft": {
           "score": 5.81,
           "band": "mid",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 6.27,
           "band": "mid",
           "ok": true
         },
-        "planning": {
+        "foresight": {
           "score": 4.41,
           "band": "low",
           "ok": false
         }
       },
-      "archetype": "Hard Steerer",
-      "expected_archetype": "Hard Steerer",
+      "archetype": "The Director",
+      "expected_archetype": "The Director",
       "archetype_ok": true,
       "rubric_version": "0.3"
     },
     {
-      "persona": "delegator",
+      "persona": "conductor",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 5.9,
           "band": "mid",
           "ok": true
         },
-        "steering": {
+        "direction": {
           "score": 2.92,
           "band": "low",
           "ok": true
         },
-        "engineering_quality": {
+        "craft": {
           "score": 3.48,
           "band": "low",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 3.4,
           "band": "low",
           "ok": true
         },
-        "planning": {
+        "foresight": {
           "score": 3.38,
           "band": "low",
           "ok": true
         }
       },
-      "archetype": "Hands-off Delegator",
-      "expected_archetype": "Hands-off Delegator",
+      "archetype": "The Conductor",
+      "expected_archetype": "The Conductor",
       "archetype_ok": true,
       "rubric_version": "0.3"
     },
     {
-      "persona": "nightowl",
+      "persona": "lateshift",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 6.77,
           "band": "high",
           "ok": true
         },
-        "steering": {
+        "direction": {
           "score": 5.88,
           "band": "mid",
           "ok": true
         },
-        "engineering_quality": {
+        "craft": {
           "score": 6.24,
           "band": "mid",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 7.1,
           "band": "mid",
           "ok": false
         },
-        "planning": {
+        "foresight": {
           "score": 5.01,
           "band": "low",
           "ok": false
         }
       },
-      "archetype": "Night Owl",
-      "expected_archetype": "Night Owl",
+      "archetype": "The Late Shift",
+      "expected_archetype": "The Late Shift",
       "archetype_ok": true,
       "rubric_version": "0.3"
     },
     {
-      "persona": "allrounder",
+      "persona": "generalist",
       "axes": {
-        "execution_leverage": {
+        "shipping": {
           "score": 7.98,
           "band": "high",
           "ok": true
         },
-        "steering": {
+        "direction": {
           "score": 8.08,
           "band": "high",
           "ok": true
         },
-        "engineering_quality": {
+        "craft": {
           "score": 8.41,
           "band": "high",
           "ok": true
         },
-        "product_thinking": {
+        "user_sense": {
           "score": 8.9,
           "band": "high",
           "ok": true
         },
-        "planning": {
+        "foresight": {
           "score": 8.24,
           "band": "high",
           "ok": true
         }
       },
-      "archetype": "All-rounder",
-      "expected_archetype": "All-rounder",
+      "archetype": "The Generalist",
+      "expected_archetype": "The Generalist",
       "archetype_ok": true,
       "rubric_version": "0.3"
     }

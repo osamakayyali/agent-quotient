@@ -1,6 +1,6 @@
 ---
 name: run
-description: "Work out the user's AQ (Agent Quotient): read their local Claude Code and Codex transcripts, score how they work with AI agents on five axes (execution leverage, steering, engineering quality, product thinking, planning), and write a private report plus a shareable scores.json and share card. Use when the user runs /aq:run or asks for their AQ, their agent profile or how good they are at working with Claude Code or Codex. Usage: /aq:run [--since 30d|YYYY-MM-DD] [--project NAME] [--exclude NAME]"
+description: "Work out the user's AQ (Agent Quotient): read their local Claude Code and Codex transcripts, score how they work with AI agents on five axes (shipping, direction, craft, user sense, foresight), and write a private report plus a shareable scores.json and share card. Use when the user runs /aq:run or asks for their AQ, their agent profile or how good they are at working with Claude Code or Codex. Usage: /aq:run [--since 30d|YYYY-MM-DD] [--project NAME] [--exclude NAME]"
 argument-hint: "[--since 30d] [--project NAME] [--exclude NAME]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/run_aq.py *), Bash(open ~/aq-report/report.html), Bash(xdg-open ~/aq-report/report.html), Read(~/aq-report/**), Write(~/aq-report/work/answers/**), Agent
 ---
@@ -37,8 +37,8 @@ minutes. Stop if they say no.
 
 Run `pending --work ~/aq-report/work`. It prints one episode id per line.
 
-Score them with sub-agents, up to 6 at a time in parallel, each on the `sonnet` model so scores
-are comparable between people. Give each sub-agent exactly one episode id and this brief, with
+Score them with sub-agents, up to 6 at a time in parallel, all on the same model (whichever
+this session uses; do not pick one). Give each sub-agent exactly one episode id and this brief, with
 `<ID>` filled in:
 
 > You are scoring one episode for AQ. Run
@@ -58,7 +58,7 @@ Give the person a one-line progress note between batches ("scored 18 of 42").
 
 ## 3. Write the profile
 
-Dispatch one more `sonnet` sub-agent with the same rules, using
+Dispatch one more sub-agent with the same rules, using
 `prompt --profile --work ~/aq-report/work`, writing to `~/aq-report/work/answers/profile.json`,
 and submitting with `submit --profile --file ~/aq-report/work/answers/profile.json --work ~/aq-report/work`.
 

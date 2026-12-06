@@ -101,11 +101,11 @@ class ScanTests(CliCase):
             code, _, err = self.scan("--git-log", "/x=%s" % (self.dir / "missing.log"))
             self.assertEqual(code, 2)
             self.assertIn("could not read", err)
-        spec = json.loads((ROOT / "personas" / "specs" / "steerer.json").read_text())
-        src = self.dir / "steerer"
+        spec = json.loads((ROOT / "personas" / "specs" / "director.json").read_text())
+        src = self.dir / "director"
         build(spec, src)
         with mock.patch("aq.episodes._git_log", side_effect=AssertionError("git must not run")):
-            code, _, _ = self.scan("--git-log", "%s=%s" % (spec["project"]["cwd"], src / "git" / "steerer.log"),
+            code, _, _ = self.scan("--git-log", "%s=%s" % (spec["project"]["cwd"], src / "git" / "director.log"),
                                    claude=src / "claude", codex=src / "codex")
         self.assertEqual(code, 0)
         commits = sum(len(json.loads(f.read_text())["commits"]) for f in (self.work / "episodes").glob("*.json"))
@@ -225,7 +225,7 @@ class JudgeTests(CliCase):
         code, out, _ = self.judge(runner=runner)
         self.assertNotEqual(code, 0)
         self.assertEqual(runner.calls, 0)
-        self.assertIn("This will make %d calls to claude (Sonnet)" % len(self.plan()), out)
+        self.assertIn("This will make %d calls to claude" % len(self.plan()), out)
         self.assertFalse((self.work / "scores").exists())
 
     def test_interactive_no_aborts_and_yes_runs(self):
@@ -277,7 +277,7 @@ class JudgeTests(CliCase):
         self.assertIn("%d calls" % (2 * n), out.split("Continue")[0] + out)
         score = json.loads((self.work / "scores" / (self.plan()[0] + ".json")).read_text())
         self.assertEqual(len(score["runs"]), 2)
-        self.assertEqual([r["scores"]["steering"] for r in score["runs"]], [4, 7])
+        self.assertEqual([r["scores"]["direction"] for r in score["runs"]], [4, 7])
         self.assertEqual(score["mean"], {a: 5.5 for a in AXES})
         self.assertEqual(score["scores"], score["mean"])
         self.assertEqual(score["status"], "judged")
@@ -299,7 +299,7 @@ class JudgeTests(CliCase):
         score = json.loads(files[0].read_text())
         self.assertEqual(len(score["runs"]), 2)
         self.assertEqual(score["run_count"], 2)
-        self.assertEqual(score["mean"]["planning"], 6)
+        self.assertEqual(score["mean"]["foresight"], 6)
 
     def test_raising_repeat_adds_only_missing_runs(self):
         n = len(self.plan())
@@ -310,7 +310,7 @@ class JudgeTests(CliCase):
         self.assertEqual(runner.calls, 2 * n)
         self.assertIn("%d calls" % (2 * n), out)
         score = json.loads((self.work / "scores" / (self.plan()[0] + ".json")).read_text())
-        self.assertEqual([r["scores"]["steering"] for r in score["runs"]], [4, 8, 8])
+        self.assertEqual([r["scores"]["direction"] for r in score["runs"]], [4, 8, 8])
         runner = FakeRunner()
         code, out, _ = self.judge("--yes", "--repeat", "3", runner=runner)
         self.assertEqual(runner.calls, 0)
@@ -400,7 +400,7 @@ class CombineRuns(unittest.TestCase):
         bad = {"episode_id": "e", "status": "unjudged", "error": "x"}
         combined = cli.combine_runs([bad, judged])
         self.assertEqual(combined["status"], "judged")
-        self.assertEqual(combined["scores"]["planning"], 8)
+        self.assertEqual(combined["scores"]["foresight"], 8)
         self.assertEqual(len(combined["runs"]), 2)
 
     def test_all_unjudged(self):
@@ -417,7 +417,7 @@ class CompareCommand(CliCase):
         code, out, _ = self.run_cli(["compare", str(self.dir)])
         self.assertEqual(code, 0)
         self.assertIn("With a reference score: 1", out)
-        self.assertIn("planning", out)
+        self.assertIn("foresight", out)
 
     def test_compare_with_nothing_to_read(self):
         code, _, err = self.run_cli(["compare", str(self.dir)])
@@ -447,7 +447,7 @@ class PersonaEndToEnd(CliCase):
         for spec_path in sorted((ROOT / "personas" / "specs").glob("*.json")):
             build(json.loads(spec_path.read_text()), sessions / spec_path.stem)
         # one persona keeps the run quick; both agents are covered across the full set elsewhere
-        claude, codex = sessions / "steerer" / "claude", sessions / "steerer" / "codex"
+        claude, codex = sessions / "director" / "claude", sessions / "director" / "codex"
         code, out, _ = self.scan(claude=claude, codex=codex)
         self.assertEqual(code, 0)
         self.assertIn("Sessions:", out)

@@ -17,7 +17,7 @@ from aq.model import TOOL_KINDS
 from aq.redact import redact
 from aq.rubric import ARCHETYPES, JUDGE_MARKER, RUBRIC_VERSION, episode_rubric_text, rubric_text
 
-AXES = ("execution_leverage", "steering", "engineering_quality", "product_thinking", "planning")
+AXES = ("shipping", "direction", "craft", "user_sense", "foresight")
 REASON_CAP = 200
 QUOTE_CAP = 160
 MAX_QUOTES = 3
@@ -34,7 +34,7 @@ ERROR_CAP = 300
 # is found. User settings are left alone on purpose: they can hold the auth or provider setup
 # (apiKeyHelper, env, model_provider), and skipping them would break some people's login.
 COMMANDS = {
-    "claude": ["claude", "-p", "--output-format", "json", "--model", "sonnet",
+    "claude": ["claude", "-p", "--output-format", "json",
                "--tools", "", "--strict-mcp-config", "--no-session-persistence"],
     # Outside a git repo codex exec needs --skip-git-repo-check; "-" reads the prompt from stdin.
     "codex": ["codex", "exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only",

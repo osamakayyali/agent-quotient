@@ -46,8 +46,8 @@ MODE_NAMES = {"plan": "plan", "auto": "auto", "default": "default", "accept_edit
 NOT_JUDGED = ("No episodes have been judged yet. Run <code>python3 -m aq judge</code>, "
               "then <code>python3 -m aq report</code> again.")
 MAX_PROJECTS = 8
-SHORT_AXIS = {"execution_leverage": "Leverage", "steering": "Steer", "engineering_quality": "Quality",
-              "product_thinking": "Product", "planning": "Plan"}
+SHORT_AXIS = {"shipping": "Shipping", "direction": "Direction", "craft": "Craft",
+              "user_sense": "User sense", "foresight": "Foresight"}
 
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 # Rubric sentences addressed to the judge rather than the reader.
@@ -477,7 +477,7 @@ def _cards(signals: dict) -> str:
         cards.append(_card("How polite are you to your agents?", answer, "%s and %s in %s." % (
             _plural(thanks, "thank-you"), _plural(please, "please", "pleases"), _plural(prompts, "prompt"))))
 
-        steer = number(signals.get("steering_share")) or 0
+        steer = number(signals.get("redirect_share")) or 0
         answer = ("You steer hard" if steer >= 0.15 else "You trim, you don't swerve" if steer >= 0.05
                   else "You let it run")
         cards.append(_card("How often do you change course?", answer,
@@ -684,7 +684,7 @@ def _method(signals: dict, public: dict) -> str:
         "Test, check, ship and undo counts are matched from the shell commands your agents ran, and pass or "
         "fail from the exit code the transcript recorded. The scorer uses them only to check what your "
         "prompts show.",
-        "Steering, questions and politeness are matched by keyword, so treat them as rough. The archetype, "
+        "Direction, questions and politeness are matched by keyword, so treat them as rough. The archetype, "
         "scores, patterns and growth edge come from the scorer reading episodes against the rubric.",
         "Claude Code deletes transcripts after 30 days by default, so older work may be missing.",
     ]

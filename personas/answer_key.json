@@ -14,71 +14,71 @@
     ]
   },
   "axes": [
-    "execution_leverage",
-    "steering",
-    "engineering_quality",
-    "product_thinking",
-    "planning"
+    "shipping",
+    "direction",
+    "craft",
+    "user_sense",
+    "foresight"
   ],
   "personas": {
-    "architect": {
-      "execution_leverage": "mid",
-      "steering": "mid",
-      "engineering_quality": "high",
-      "product_thinking": "mid",
-      "planning": "high"
+    "planner": {
+      "shipping": "mid",
+      "direction": "mid",
+      "craft": "high",
+      "user_sense": "mid",
+      "foresight": "high"
     },
-    "velocity": {
-      "execution_leverage": "high",
-      "steering": "mid",
-      "engineering_quality": "low",
-      "product_thinking": "mid",
-      "planning": "low"
+    "sprinter": {
+      "shipping": "high",
+      "direction": "mid",
+      "craft": "low",
+      "user_sense": "mid",
+      "foresight": "low"
     },
-    "guardian": {
-      "execution_leverage": "low",
-      "steering": "high",
-      "engineering_quality": "high",
-      "product_thinking": "mid",
-      "planning": "mid"
+    "perfectionist": {
+      "shipping": "low",
+      "direction": "high",
+      "craft": "high",
+      "user_sense": "mid",
+      "foresight": "mid"
     },
-    "product": {
-      "execution_leverage": "mid",
-      "steering": "mid",
-      "engineering_quality": "low",
-      "product_thinking": "high",
-      "planning": "mid"
+    "champion": {
+      "shipping": "mid",
+      "direction": "mid",
+      "craft": "low",
+      "user_sense": "high",
+      "foresight": "mid"
     },
-    "steerer": {
-      "execution_leverage": "mid",
-      "steering": "high",
-      "engineering_quality": "mid",
-      "product_thinking": "mid",
-      "planning": "low"
+    "director": {
+      "shipping": "mid",
+      "direction": "high",
+      "craft": "mid",
+      "user_sense": "mid",
+      "foresight": "low"
     },
-    "delegator": {
-      "execution_leverage": "mid",
-      "steering": "low",
-      "engineering_quality": "low",
-      "product_thinking": "low",
-      "planning": "low"
+    "conductor": {
+      "shipping": "mid",
+      "direction": "low",
+      "craft": "low",
+      "user_sense": "low",
+      "foresight": "low"
     },
-    "nightowl": {
-      "execution_leverage": "high",
-      "steering": "mid",
-      "engineering_quality": "mid",
-      "product_thinking": "mid",
-      "planning": "low"
+    "lateshift": {
+      "shipping": "high",
+      "direction": "mid",
+      "craft": "mid",
+      "user_sense": "mid",
+      "foresight": "low"
     },
-    "allrounder": {
-      "execution_leverage": "high",
-      "steering": "high",
-      "engineering_quality": "high",
-      "product_thinking": "high",
-      "planning": "high"
+    "generalist": {
+      "shipping": "high",
+      "direction": "high",
+      "craft": "high",
+      "user_sense": "high",
+      "foresight": "high"
     }
   },
   "notes": {
-    "delegator.engineering_quality": "Changed mid -> low on 2026-12-04. The spec table left it open and mid was a controller default; two blind judges scored the human's engineering asks (none) as low, which matches the persona's intent."
+    "conductor.craft": "Changed mid -> low on 2026-12-04. The spec table left it open and mid was a controller default; two blind judges scored the human's engineering asks (none) as low, which matches the persona's intent."
   }
 }

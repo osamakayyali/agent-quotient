@@ -36,7 +36,7 @@ from aq.signals import compute_signals
 DEFAULT_CLAUDE_DIR = "~/.claude/projects"
 DEFAULT_CODEX_DIR = "~/.codex/sessions"
 SECONDS_PER_CALL = 20
-JUDGE_LABEL = {"claude": "claude (Sonnet)", "codex": "codex", "agent": "your own agent session"}
+JUDGE_LABEL = {"claude": "claude", "codex": "codex", "agent": "your own agent session"}
 AGENT = "agent"
 
 _SINCE = re.compile(r"^(\d+)d$", re.IGNORECASE)

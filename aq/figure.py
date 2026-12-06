@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Tuple
 
 from aq.public import LEVEL_CUTS, level_name
 
-ORDER = ["execution_leverage", "steering", "engineering_quality", "product_thinking", "planning"]
+ORDER = ["shipping", "direction", "craft", "user_sense", "foresight"]
 LEVELS = [name for _, name in LEVEL_CUTS]
 FALLBACK = {"--lvl-1": "#84b9f3", "--lvl-2": "#519ced", "--lvl-3": "#257de0", "--lvl-4": "#1757ac"}
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"

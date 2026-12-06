@@ -22,11 +22,11 @@ REPO_URL = "https://github.com/osamakayyali/agent-quotient"
 INVITE = "Measure yours: " + REPO_URL.split("://", 1)[1]
 
 AXIS_NAMES = {
-    "execution_leverage": "Execution leverage",
-    "steering": "Steering",
-    "engineering_quality": "Engineering quality",
-    "product_thinking": "Product thinking",
-    "planning": "Planning",
+    "shipping": "Shipping",
+    "direction": "Direction",
+    "craft": "Craft",
+    "user_sense": "User sense",
+    "foresight": "Foresight",
 }
 AGENT_NAMES = {"claude": "Claude Code", "codex": "Codex"}
 
@@ -39,7 +39,7 @@ _META_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._:()\[\]/-]{0,63}$")
 SIGNAL_NUMBERS = (
     "sessions", "prompts", "active_days", "night_share_22_to_3", "prompt_words_median",
     "prompt_under_10_words_share", "prompts_with_paste_share", "plan_share", "thanks", "please",
-    "steering_prompts", "steering_share", "revision_share", "interrupts", "swear_prompts", "typo_rate",
+    "redirect_prompts", "redirect_share", "revision_share", "interrupts", "swear_prompts", "typo_rate",
     "dictated_share", "question_share", "explain_share", "repeated_prompts", "median_run_minutes",
     "peak_parallel_agents", "lines_written", "files_touched",
     "outcome_test_runs", "outcome_test_failures", "outcome_check_runs", "outcome_check_failures",

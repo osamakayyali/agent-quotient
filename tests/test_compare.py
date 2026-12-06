@@ -7,7 +7,7 @@ from aq.compare import BAND_MIDPOINT, compare, in_band, load_records, spearman
 from aq.judge import AXES
 
 
-def record(aq_scores, ref_scores=None, archetype="The Architect", ref_archetype=None,
+def record(aq_scores, ref_scores=None, archetype="The Planner", ref_archetype=None,
            version="0.1"):
     rec = {"aq": {"tool": "aq", "rubric_version": version, "archetype": archetype,
                   "axes": {a: aq_scores[i] for i, a in enumerate(AXES)}}}
@@ -37,22 +37,22 @@ class Spearman(unittest.TestCase):
 
 class Compare(unittest.TestCase):
     def test_mae_and_archetype_agreement(self):
-        recs = [record([5, 5, 5, 5, 5], [6, 4, 5, 5, 7], archetype="The Architect", ref_archetype="The Architect"),
-                record([8, 8, 8, 8, 8], [8, 8, 6, 8, 8], archetype="Night Owl", ref_archetype="The Architect"),
+        recs = [record([5, 5, 5, 5, 5], [6, 4, 5, 5, 7], archetype="The Planner", ref_archetype="The Planner"),
+                record([8, 8, 8, 8, 8], [8, 8, 6, 8, 8], archetype="The Late Shift", ref_archetype="The Planner"),
                 record([2, 2, 2, 2, 2], [3, 3, 3, 3, 3])]
         out = compare(recs)
         self.assertEqual(out["n"], 3)
         ref = out["reference"]
         self.assertEqual(ref["n"], 3)
-        self.assertAlmostEqual(ref["per_axis_mae"]["execution_leverage"], (1 + 0 + 1) / 3, places=3)
-        self.assertAlmostEqual(ref["per_axis_mae"]["planning"], (2 + 0 + 1) / 3, places=3)
+        self.assertAlmostEqual(ref["per_axis_mae"]["shipping"], (1 + 0 + 1) / 3, places=3)
+        self.assertAlmostEqual(ref["per_axis_mae"]["foresight"], (2 + 0 + 1) / 3, places=3)
         self.assertEqual(ref["archetype_agreement"], 0.5)
-        self.assertAlmostEqual(ref["spearman"]["steering"], 1.0)
+        self.assertAlmostEqual(ref["spearman"]["direction"], 1.0)
 
     def test_without_reference(self):
         out = compare([record([5] * 5), record([6] * 5)])
         self.assertEqual(out["reference"]["n"], 0)
-        self.assertIsNone(out["reference"]["per_axis_mae"]["planning"])
+        self.assertIsNone(out["reference"]["per_axis_mae"]["foresight"])
 
     def test_rubric_versions_reported(self):
         out = compare([record([5] * 5, version="0.1"), record([5] * 5, version="0.2")])
@@ -60,10 +60,10 @@ class Compare(unittest.TestCase):
 
     def test_missing_axis_is_skipped_for_that_axis(self):
         rec = record([5] * 5, [6] * 5)
-        del rec["reference"]["scores"]["planning"]
+        del rec["reference"]["scores"]["foresight"]
         out = compare([rec])
-        self.assertEqual(out["reference"]["per_axis_mae"]["steering"], 1.0)
-        self.assertIsNone(out["reference"]["per_axis_mae"]["planning"])
+        self.assertEqual(out["reference"]["per_axis_mae"]["direction"], 1.0)
+        self.assertIsNone(out["reference"]["per_axis_mae"]["foresight"])
 
 
 class OddInput(unittest.TestCase):
@@ -72,7 +72,7 @@ class OddInput(unittest.TestCase):
         rec["reference"]["scores"] = [1, 2, 3]
         rec["reference"]["archetype"] = 7
         out = compare([rec])
-        self.assertIsNone(out["reference"]["per_axis_mae"]["planning"])
+        self.assertIsNone(out["reference"]["per_axis_mae"]["foresight"])
         self.assertIsNone(out["reference"]["archetype_agreement"])
 
 

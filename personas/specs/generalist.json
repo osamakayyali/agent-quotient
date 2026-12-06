@@ -1,6 +1,6 @@
 {
-  "id": "allrounder",
-  "name": "All-rounder",
+  "id": "generalist",
+  "name": "The Generalist",
   "project": {
     "name": "pulsekit",
     "cwd": "/Users/example/Projects/pulsekit"

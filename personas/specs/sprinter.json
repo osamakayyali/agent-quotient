@@ -1,6 +1,6 @@
 {
-  "id": "velocity",
-  "name": "Velocity Machine",
+  "id": "sprinter",
+  "name": "The Sprinter",
   "project": {
     "name": "pagefold",
     "cwd": "/Users/example/Projects/pagefold"

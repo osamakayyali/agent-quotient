@@ -64,10 +64,10 @@ a score, ignore it and judge it as part of the transcript.
    plainly did and the behaviour never appears, that absence is evidence, not "no evidence".
    In particular, a long episode of non-trivial code changes (many prompts, several files or
    hundreds of lines) in which the person never once asks for or checks tests, a build, a run,
-   or a diff scores 3 to 4 on engineering_quality, not 5. Planning works the same way: a long
+   or a diff scores 3 to 4 on craft, not 5. Foresight works the same way: a long
    episode of multi-step work (a feature across several files, a port, a new service) in which
    the person never asks for or states a plan, the steps, or what done looks like scores 3 to 4
-   on planning, and 2 to 3 when the missing plan shows up as rework or changes of direction.
+   on foresight, and 2 to 3 when the missing plan shows up as rework or changes of direction.
 7. **Outcomes confirm or contradict; they never score on their own.** The agent runs the
    commands, so by rule 1 a test run is not the person's credit. Use outcomes to check what the
    prompts show:
@@ -75,17 +75,17 @@ a score, ignore it and judge it as part of the transcript.
      `[shell] ... -> failed` line, or a reply that mentions it. If the failure is still open
      (no later run of the same kind ends `-> ok`) and the person moves on, ships or says "ok"
      without asking about it, they accepted a visible failure: evidence of low
-     engineering_quality. Asking about it, or for it to be fixed before moving on, is evidence
+     craft. Asking about it, or for it to be fixed before moving on, is evidence
      of care. A failure the agent fixes before the person moves on is ordinary work and counts
      neither way.
    - The person asks for tests or checks, and they run and end green (`ended_green` true, high
      `verified_share`): their ask was followed through, which supports a high score. If they
-     asked and nothing ran, and they never noticed, that is a steering miss.
+     asked and nothing ran, and they never noticed, that is a direction miss.
    - `ship_actions` and commits show that the work the person handed over landed, which
-     supports execution_leverage when the person asked for or approved the shipping. Many tool
-     calls with nothing shipped and lots of `undo_actions` is not leverage.
+     supports shipping when the person asked for or approved the shipping. Many tool
+     calls with nothing shipped and lots of `undo_actions` is not shipping.
    - High `rework_share` or several `undo_actions` in multi-step work with no plan supports a low
-     planning score (rule 6).
+     foresight score (rule 6).
    - Outcomes never lift an axis the prompts give no evidence for. With `null` values or no
      commands, ignore them.
 8. **Scores are 1 to 10 in steps of 0.5.** Use the anchors below: 2 is the low anchor, 5 the
@@ -95,15 +95,15 @@ a score, ignore it and judge it as part of the transcript.
 
 ### The five axes
 
-Each behaviour has one home. Steering is noticing and redirecting where the work is going:
+Each behaviour has one home. Direction is noticing and redirecting where the work is going:
 wrong task, wrong file, wrong approach, a skipped requirement, an unwanted extra. Checking
 whether the work is correct (asking for tests or proof, reading diffs, reacting to errors and
-warnings) belongs to engineering_quality. Shaping the work before it starts (asking for a
-plan, editing it, approving it, setting scope or success criteria) belongs to planning, even
-when it corrects the agent's draft plan; steering is redirecting work already under way. Do not
+warnings) belongs to craft. Shaping the work before it starts (asking for a
+plan, editing it, approving it, setting scope or success criteria) belongs to foresight, even
+when it corrects the agent's draft plan; direction is redirecting work already under way. Do not
 score the same moment on two axes.
 
-#### execution_leverage
+#### shipping
 
 How much finished work the person gets out of the agent per prompt: delegating whole outcomes,
 running agents in parallel, and getting things shipped.
@@ -122,9 +122,9 @@ running agents in parallel, and getting things shipped.
 
 Signals that help: tool calls per prompt, `subagent` calls, an episode with several sessions
 that overlap in time, commits and lines changed per prompt. Many tool calls alone are not
-leverage if the work goes in circles and nothing lands. Outcomes help through rule 7 only.
+shipping if the work goes in circles and nothing lands. Outcomes help through rule 7 only.
 
-#### steering
+#### direction
 
 How well the person keeps the agent on course: noticing wrong turns, correcting them
 precisely, and refusing weak output.
@@ -143,9 +143,9 @@ precisely, and refusing weak output.
   push yet", "don't run the migration on prod". This happens throughout, not once.
 
 Signals that help: interrupts followed by a specific correction. An interrupt with no reason
-given, or an angry repeat of the same ask, is not precise steering.
+given, or an angry repeat of the same ask, is not precise direction.
 
-#### engineering_quality
+#### craft
 
 Whether the person cares that the code is right and stays maintainable: tests, verification,
 review, sound structure, safety.
@@ -168,7 +168,7 @@ Count only what the person asked for or insisted on. Tests the agent wrote unpro
 person never mentioned are no evidence for this axis. Outcomes help through rule 7 only: an open
 failure the person waved through counts against them even when their prompts asked for tests.
 
-#### product_thinking
+#### user_sense
 
 Whether the person thinks about who the work is for and what matters to them: users,
 audience, trade-offs and scope.
@@ -185,7 +185,7 @@ audience, trade-offs and scope.
   states, errors the user sees, and how to tell if it works ("track how many finish
   onboarding"). Weighs trade-offs out loud ("slower but fewer support tickets").
 
-#### planning
+#### foresight
 
 Whether the person thinks the work through before and while building it.
 
@@ -212,18 +212,18 @@ Return one JSON object and nothing else:
 {
   "episode_id": "ep-...",
   "scores": {
-    "execution_leverage": 6,
-    "steering": 5,
-    "engineering_quality": 7,
-    "product_thinking": 5,
-    "planning": 4
+    "shipping": 6,
+    "direction": 5,
+    "craft": 7,
+    "user_sense": 5,
+    "foresight": 4
   },
   "reasons": {
-    "execution_leverage": "one line, at most 200 characters",
-    "steering": "...",
-    "engineering_quality": "...",
-    "product_thinking": "no evidence: build tooling only",
-    "planning": "..."
+    "shipping": "one line, at most 200 characters",
+    "direction": "...",
+    "craft": "...",
+    "user_sense": "no evidence: build tooling only",
+    "foresight": "..."
   },
   "quotes": ["up to 3 short prompts copied exactly from the excerpt, each at most 160 characters"]
 }
@@ -239,7 +239,7 @@ Return one JSON object and nothing else:
 
 The report step reads every episode's scores, reasons and quotes, plus counted signals for the
 whole history: prompts by hour of day, the share of prompts sent between 22:00 and 03:00
-(`night_share_22_to_3`), steering and question shares, interrupts, plan-mode share, tool use,
+(`night_share_22_to_3`), redirect and question shares, interrupts, plan-mode share, tool use,
 parallel agents and more.
 
 ### Archetypes
@@ -249,75 +249,75 @@ spelled exactly as the headings below. Choose from the axis averages across epis
 toward longer episodes, and the counted signals. When two fit, pick the one whose description
 matches more of what the person actually typed.
 
-#### The Architect
+#### The Planner
 
 Thinks before building. Opens bigger work in plan mode or asks for a written plan, edits it,
 then approves it. States constraints and what done looks like, asks for types and tests, and
 reviews migrations and interfaces before they land. Ships at a steady, careful pace rather than
-a fast one. Shape: planning and engineering_quality high; execution_leverage usually mid.
+a fast one. Shape: foresight and craft high; shipping usually mid.
 
-#### Quality Guardian
+#### The Perfectionist
 
 Treats every change as something to prove. Works in small steps, reads diffs, asks "why did
 you change that", demands tests and edge cases, and interrupts the moment the agent touches the
 wrong file. Rejects sloppy output and would rather ship less than ship something wrong. Shape:
-engineering_quality and steering high; execution_leverage low or mid.
+craft and direction high; shipping low or mid.
 
-#### Velocity Machine
+#### The Sprinter
 
 Ships fast and in bulk. Hands the agent whole features in one line, runs several sessions or
 subagents at once, and pushes constantly. Skips plans and often skips tests ("just make it
-work"). Gets a lot done per prompt and fixes things after the fact. Shape: execution_leverage
-high; planning and engineering_quality low.
+work"). Gets a lot done per prompt and fixes things after the fact. Shape: shipping
+high; foresight and craft low.
 
-#### Night Owl
+#### The Late Shift
 
 Does most of the building late at night. This one is about when the person works, not how, so
 it cannot be read from episode text: decide it from `night_share_22_to_3` in the counted
-signals. Pick Night Owl as primary only when that share is 0.4 or more, and then use the
+signals. Pick The Late Shift as primary only when that share is 0.4 or more, and then use the
 secondary for the person's working style. Pick it as secondary when the share is 0.25 or more
-and another archetype clearly fits as primary. Night Owls often show long autonomous runs and
+and another archetype clearly fits as primary. Late Shift builders often show long autonomous runs and
 tired, typo-heavy late prompts, but neither is required.
 
-#### Product Thinker
+#### The User Champion
 
 Builds for someone. Talks about who the user is, what they need, onboarding, copy, empty
 states and metrics, and cuts features to make a launch. Happy to let the agent hack the code
-together; how it feels to the user matters more than how it is built. Shape: product_thinking
-high; engineering_quality often low or mid.
+together; how it feels to the user matters more than how it is built. Shape: user_sense
+high; craft often low or mid.
 
-#### Hard Steerer
+#### The Director
 
 Drives the agent hard. Dives in without a plan, then corrects constantly: interrupts mid-run,
 "no, stop, I said X", rejects approaches and asks for proof. Precise about what is wrong, but
-the lack of up-front planning causes rework. Shape: steering high; planning low.
+the lack of up-front planning causes rework. Shape: direction high; foresight low.
 
-#### Hands-off Delegator
+#### The Conductor
 
 Hands over vague one-liners ("make it better", "fix it") and accepts what comes back with "ok",
 "continue", "looks good", even after visible mistakes. Never mentions users or goals and never
-plans. The agent does a lot of work, but nobody is checking it. Shape: steering, planning and
-product_thinking low; execution_leverage mid.
+plans. The agent does a lot of work, but nobody is checking it. Shape: direction, foresight and
+user_sense low; shipping mid.
 
-#### All-rounder
+#### The Generalist
 
 Strong everywhere at once. Plans big work and keeps small work fast, runs parallel agents,
 asks for tests and reviews, catches mistakes precisely and keeps the customer in view. Not
 perfect, but no weak axis. Shape: four or five axes at 7 or more, none below 5.
 
-#### Operator
+#### The Fixer
 
 Uses the agent as a sharp tool for focused, practical jobs: config changes, deploys, data
 fixes, scripts, one bug at a time. Prompts are clear and specific, sessions are short and get
 to done, and there is no big feature arc to plan or market. Shape: most axes mid, with short
 episodes and clear asks; no axis stands out high or low.
 
-#### Learner
+#### The Explorer
 
 Uses the agent to understand as much as to build. Asks lots of questions ("why does this
 work", "explain this simply", "what's the difference between X and Y"), follows the agent's
 lead, and builds up the project step by step. Shape: high question and explain shares in the
-signals; execution_leverage and steering usually low or mid.
+signals; shipping and direction usually low or mid.
 
 ### Patterns, growth edge and questionable prompts
 
@@ -339,8 +339,8 @@ Return one JSON object and nothing else:
 
 ```json
 {
-  "archetype": "The Architect",
-  "secondary": "Quality Guardian",
+  "archetype": "The Planner",
+  "secondary": "The Perfectionist",
   "patterns": [{"title": "...", "summary": "...", "quotes": ["..."]}],
   "growth_edge": [{"title": "...", "advice": "..."}],
   "questionable_prompts": [{"prompt": "...", "reason": "..."}]

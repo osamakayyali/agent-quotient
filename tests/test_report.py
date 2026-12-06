@@ -33,7 +33,7 @@ def signals(**over):
         "weekdays": [["Tuesday", 40], ["Monday", 30], ["Friday", 20], ["Sunday", 5]],
         "prompt_words_median": 11, "prompt_under_10_words_share": 0.45, "prompts_with_paste_share": 0.1,
         "permission_modes": [["default", 100], ["plan", 30], ["auto", 10]], "plan_share": 0.214,
-        "thanks": 3, "please": 9, "steering_prompts": 12, "steering_share": 0.086, "revision_share": 0.12,
+        "thanks": 3, "please": 9, "redirect_prompts": 12, "redirect_share": 0.086, "revision_share": 0.12,
         "interrupts": 4, "swear_prompts": 1, "typo_rate": 0.04, "dictated_share": 0.1, "question_share": 0.2,
         "explain_share": 0.03, "repeated_prompts": 2,
         "crash_out": "WHY IS THIS STILL BROKEN " + SECRET, "cryptic": ["fx teh thng " + SECRET],
@@ -75,7 +75,7 @@ class Aggregate(unittest.TestCase):
 
     def test_zero_prompt_episode_counts_once(self):
         scores = [judged("ep-1", {a: 8 for a in AXES}, 0), judged("ep-2", {a: 4 for a in AXES}, 1)]
-        self.assertAlmostEqual(report.aggregate(scores)["axes"]["planning"], 6.0)
+        self.assertAlmostEqual(report.aggregate(scores)["axes"]["foresight"], 6.0)
 
     def test_unjudged_excluded_and_counted(self):
         scores = [
@@ -86,7 +86,7 @@ class Aggregate(unittest.TestCase):
         agg = report.aggregate(scores)
         self.assertEqual(agg["judged"], 1)
         self.assertEqual(agg["unjudged"], 2)
-        self.assertEqual(agg["axes"]["steering"], 6.0)
+        self.assertEqual(agg["axes"]["direction"], 6.0)
 
     def test_no_episodes_gives_null_axes(self):
         agg = report.aggregate([])
@@ -122,7 +122,7 @@ class Outputs(unittest.TestCase):
         data = json.loads(files["scores"])
         self.assertEqual(data["archetype"], ARCHETYPES[0])
         self.assertEqual(data["secondary"], ARCHETYPES[1])
-        self.assertEqual(data["axes"]["planning"], 8.0)
+        self.assertEqual(data["axes"]["foresight"], 8.0)
         self.assertEqual(data["episodes"], {"judged": 1, "unjudged": 1, "sampled": False})
         for key in ("crash_out", "cryptic", "phrases", "projects", "longest_runs"):
             self.assertNotIn(key, data["signals"])

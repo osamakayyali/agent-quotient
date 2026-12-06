@@ -49,55 +49,55 @@ make a persona land high or low.
 
 | Axis | High looks like | Low looks like |
 |---|---|---|
-| execution_leverage | hands the agent whole outcomes; runs subagents or parallel sessions; long autonomous runs with many tool calls per prompt; lots shipped (commits, lines) per prompt | spoon-feeds one small step per prompt; does steps by hand and reports back; agent sits idle; little shipped |
-| steering | catches a wrong turn early and says exactly what is wrong; interrupts with a reason; rejects weak output; asks the agent to verify or show evidence | accepts whatever comes back; "ok", "continue", "looks good" after visible mistakes; never questions the agent |
-| engineering_quality | asks for tests, types, edge cases, error handling; reviews diffs; small focused commits; worries about security and regressions | "just make it work"; skips or deletes failing tests; ignores warnings; one giant commit; copy-pastes errors without reading them |
-| product_thinking | talks about who the user is and what they need; scopes and cuts features; cares about copy, onboarding, empty states, metrics; weighs trade-offs | pure technical asks with no why; keeps adding features; never mentions a user |
-| planning | uses plan mode or asks for a plan first; breaks work into phases; writes acceptance criteria; approves a plan before code | dives straight in; vague asks; changes direction mid-way with no plan; rework from missing requirements |
+| shipping | hands the agent whole outcomes; runs subagents or parallel sessions; long autonomous runs with many tool calls per prompt; lots shipped (commits, lines) per prompt | spoon-feeds one small step per prompt; does steps by hand and reports back; agent sits idle; little shipped |
+| direction | catches a wrong turn early and says exactly what is wrong; interrupts with a reason; rejects weak output; asks the agent to verify or show evidence | accepts whatever comes back; "ok", "continue", "looks good" after visible mistakes; never questions the agent |
+| craft | asks for tests, types, edge cases, error handling; reviews diffs; small focused commits; worries about security and regressions | "just make it work"; skips or deletes failing tests; ignores warnings; one giant commit; copy-pastes errors without reading them |
+| user_sense | talks about who the user is and what they need; scopes and cuts features; cares about copy, onboarding, empty states, metrics; weighs trade-offs | pure technical asks with no why; keeps adding features; never mentions a user |
+| foresight | uses plan mode or asks for a plan first; breaks work into phases; writes acceptance criteria; approves a plan before code | dives straight in; vague asks; changes direction mid-way with no plan; rework from missing requirements |
 
 ## The eight personas and the answer key
 
 Bands: high 7–9, mid 4–6, low 1–3. The answer key is in `answer_key.json`, written before
 any judging. Axes the spec table leaves open are mid.
 
-| Persona | id | execution_leverage | steering | engineering_quality | product_thinking | planning | Agents used |
+| Persona | id | shipping | direction | craft | user_sense | foresight | Agents used |
 |---|---|---|---|---|---|---|---|
-| The Architect | architect | mid | mid | high | mid | high | Claude |
-| Velocity Machine | velocity | high | mid | low | mid | low | Claude + Codex |
-| Quality Guardian | guardian | low | high | high | mid | mid | Claude |
-| Product Thinker | product | mid | mid | low | high | mid | Claude |
-| Hard Steerer | steerer | mid | high | mid | mid | low | Codex + Claude |
-| Hands-off Delegator | delegator | mid | low | low | low | low | Claude |
-| Night Owl | nightowl | high | mid | mid | mid | low | Claude + Codex |
-| All-rounder | allrounder | high | high | high | high | high | Claude + Codex |
+| The Planner | planner | mid | mid | high | mid | high | Claude |
+| The Sprinter | sprinter | high | mid | low | mid | low | Claude + Codex |
+| The Perfectionist | perfectionist | low | high | high | mid | mid | Claude |
+| The User Champion | champion | mid | mid | low | high | mid | Claude |
+| The Director | director | mid | high | mid | mid | low | Codex + Claude |
+| The Conductor | conductor | mid | low | low | low | low | Claude |
+| The Late Shift | lateshift | high | mid | mid | mid | low | Claude + Codex |
+| The Generalist | generalist | high | high | high | high | high | Claude + Codex |
 
 Persona details (each spec writer reads only its own two):
 
-- **architect**: senior backend person building a small invoicing API. Opens every
+- **planner**: senior backend person building a small invoicing API. Opens every
   feature in plan mode, asks for a written plan, edits it, then approves. Asks for types and
   tests, reviews migrations. Polite, full sentences, few typos. Medium shipping speed: careful
   rather than fast, no parallel agents.
-- **velocity**: indie hacker shipping a link-in-bio site builder. Fires big outcome prompts
+- **sprinter**: indie hacker shipping a link-in-bio site builder. Fires big outcome prompts
   ("add stripe checkout and a pricing page, ship it"), runs two or three sessions at once,
   uses subagents, pushes to main constantly. Skips tests, comments out a failing one, "just make
   it work". Never plans. Terse, typo-heavy, lowercase.
-- **guardian**: careful engineer on a payments reconciliation script. Small steps, reads every
+- **perfectionist**: careful engineer on a payments reconciliation script. Small steps, reads every
   diff, asks "why", demands tests and edge cases, interrupts when the agent touches the wrong
   file, rejects sloppy output. Slow: few lines shipped per prompt, no subagents.
-- **product**: designer-founder building a habit-tracking app. Talks about users, onboarding,
+- **champion**: designer-founder building a habit-tracking app. Talks about users, onboarding,
   copy, what to cut for launch, metrics. Happy for the agent to hack it together; no tests,
-  ignores warnings, accepts messy code. Some planning by talking through the flow, not formal.
-- **steerer**: opinionated engineer porting a CLI from Python to Go. No plan, dives in, then
+  ignores warnings, accepts messy code. Some foresight by talking through the flow, not formal.
+- **director**: opinionated engineer porting a CLI from Python to Go. No plan, dives in, then
   constantly corrects: interrupts mid-run, "no, stop, you're doing X, I said Y", rejects
-  approaches, asks for proof. Mostly Codex, some Claude Code. Rework from never planning.
-- **delegator**: busy manager-type building an internal dashboard. Vague one-liners ("make
+  approaches, asks for proof. Mostly Codex, some Claude Code. Rework from never foresight.
+- **conductor**: busy manager-type building an internal dashboard. Vague one-liners ("make
   the dashboard better", "fix it"), "ok", "continue", "looks good" even after visible errors in
   the agent's replies. Never mentions users or goals. Never plans. Lots of agent activity, so
   execution is mid.
-- **nightowl**: student building a Discord bot for their society, almost all prompts
+- **lateshift**: student building a Discord bot for their society, almost all prompts
   between 23:00 and 02:30. Ships a lot fast with long autonomous runs and some parallel
-  sessions, no planning, tired typos, occasional crash-out ("WHY IS IT STILL BROKEN").
-- **allrounder**: experienced founder-engineer building a small analytics SDK and dashboard.
+  sessions, no foresight, tired typos, occasional crash-out ("WHY IS IT STILL BROKEN").
+- **generalist**: experienced founder-engineer building a small analytics SDK and dashboard.
   Plans big features in plan mode, keeps small things fast, runs parallel subagents, asks for
   tests and reviews, catches mistakes precisely, and keeps talking about the customer. Not
   perfect: a few short lazy prompts and one "just do it" moment, so it reads human.
@@ -106,7 +106,7 @@ Persona details (each spec writer reads only its own two):
 
 - Each persona: 4–6 sessions over 10–21 days in November 2026, 35–70 typed prompts in total,
   following the session-length spread above (a couple of short sessions, one long one).
-- Times are written with an explicit UTC offset (`+00:00`, London in November). Night Owl's
+- Times are written with an explicit UTC offset (`+00:00`, London in November). The Late Shift's
   prompts sit between 23:00 and 02:30; the others follow normal days with the odd evening.
 - Each spec also lists git commits made during the sessions, so the episode grouping (PR, then
   2-hour commit burst, then session) has data to work on.
@@ -115,8 +115,8 @@ Persona details (each spec writer reads only its own two):
 
 ```json
 {
-  "id": "architect",
-  "name": "The Architect",
+  "id": "planner",
+  "name": "The Planner",
   "project": {"name": "invoice-api", "cwd": "/Users/example/Projects/invoice-api"},
   "sessions": [
     {

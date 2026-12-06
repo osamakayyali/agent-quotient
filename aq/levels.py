@@ -26,11 +26,11 @@ CONFIDENCE_NOTE = {
 
 # Signals the person can watch to see a drill working. Values come from scores.json.
 WATCH = {
-    "execution_leverage": ("peak_parallel_agents", "Most agents you ran at once", "count"),
-    "steering": ("steering_share", "Share of prompts that redirect the agent", "share"),
-    "engineering_quality": (None, "", ""),
-    "product_thinking": (None, "", ""),
-    "planning": ("plan_share", "Share of prompts sent in plan mode", "share"),
+    "shipping": ("peak_parallel_agents", "Most agents you ran at once", "count"),
+    "direction": ("redirect_share", "Share of prompts that redirect the agent", "share"),
+    "craft": (None, "", ""),
+    "user_sense": (None, "", ""),
+    "foresight": ("plan_share", "Share of prompts sent in plan mode", "share"),
 }
 
 _QUOTED = re.compile(r"[\"“]([^\"”]{8,160})[\"”]")

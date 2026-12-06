@@ -2,7 +2,7 @@ import unittest
 
 from aq import episodes, rubric
 
-AXES = ("execution_leverage", "steering", "engineering_quality", "product_thinking", "planning")
+AXES = ("shipping", "direction", "craft", "user_sense", "foresight")
 
 
 class RubricTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class RubricTests(unittest.TestCase):
         self.assertIs(episodes.RUBRIC_VERSION, rubric.RUBRIC_VERSION)
 
     def test_archetypes_start_with_published_four(self):
-        self.assertEqual(rubric.ARCHETYPES[:4], ["The Architect", "Quality Guardian", "Velocity Machine", "Night Owl"])
+        self.assertEqual(rubric.ARCHETYPES[:4], ["The Planner", "The Perfectionist", "The Sprinter", "The Late Shift"])
         self.assertGreaterEqual(len(rubric.ARCHETYPES), 8)
         self.assertEqual(len(set(rubric.ARCHETYPES)), len(rubric.ARCHETYPES))
 
@@ -41,8 +41,8 @@ class RubricTests(unittest.TestCase):
     def test_episode_rubric_leaves_out_report_part(self):
         part = rubric.episode_rubric_text()
         self.assertTrue(part.startswith("<!-- rubric-version: %s -->" % rubric.RUBRIC_VERSION))
-        self.assertIn("#### planning", part)
-        self.assertNotIn("#### Night Owl", part)
+        self.assertIn("#### foresight", part)
+        self.assertNotIn("#### The Late Shift", part)
         self.assertNotIn("Part 2", part)
 
 
