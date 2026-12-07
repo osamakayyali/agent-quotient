@@ -3,7 +3,7 @@ and dark mode both work, and every mark carries a data-tip the page's tooltip sc
 Callers pass tool-made text only; anything the person typed is escaped before it gets here.
 """
 import html
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 from aq.levels import LEVELS, LEVEL_RANGES, level, level_index
 from aq.public import fmt_score
@@ -119,37 +119,6 @@ def ruler_svg(name: str, mean: Optional[float], values: List[float], spread: Opt
                    'stroke-width="2.5" tabindex="0" data-tip="%s"/>'
                    % (x, mid, level_var(mean), _x("Your average: %s (%s)" % (fmt_score(mean), level(mean)))))
     out += _ticks(left, width, top + height + 4)
-    out.append("</svg>")
-    return "".join(out)
-
-
-def fingerprint_svg(axes: Dict[str, Optional[float]], names: Dict[str, str], order: Sequence[str]) -> str:
-    """All five axes on one shared 1 to 10 scale, one row each."""
-    w, left, right = 720, 170, 56
-    width = w - left - right
-    row, top = 40, 30
-    h = top + row * len(order) + 30
-    out = ['<svg class="fingerprint" viewBox="0 0 %d %d" role="img" font-family="%s" aria-label="%s">'
-           % (w, h, FONT, _x("; ".join("%s %s" % (names[a], fmt_score(axes.get(a))) for a in order)))]
-    out += _bands(left, width, top, row * len(order), True)
-    for i, axis in enumerate(order):
-        y = top + row * i + row / 2
-        value = axes.get(axis)
-        out.append('<text x="%d" y="%.1f" font-size="14" fill="var(--ink)" text-anchor="end">%s</text>'
-                   % (left - 14, y + 5, _x(names[axis])))
-        out.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="var(--line)"/>' % (left, y, left + width, y))
-        if value is None:
-            out.append('<text x="%d" y="%.1f" font-size="12" fill="var(--muted)">not scored</text>' % (left + 6, y + 4))
-            continue
-        x = _scale(value, left, width)
-        out.append('<line x1="%d" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="3" stroke-linecap="round"/>'
-                   % (left, y, x, y, level_var(value)))
-        out.append('<circle class="mark" cx="%.1f" cy="%.1f" r="8" fill="%s" stroke="var(--surface-1)" stroke-width="2.5" '
-                   'tabindex="0" data-tip="%s"/>'
-                   % (x, y, level_var(value), _x("%s: %s (%s)" % (names[axis], fmt_score(value), level(value)))))
-        out.append('<text x="%d" y="%.1f" font-size="14" font-weight="600" font-family="%s" fill="var(--ink)">%s</text>'
-                   % (left + width + 12, y + 5, MONO, fmt_score(value)))
-    out += _ticks(left, width, top + row * len(order) + 2)
     out.append("</svg>")
     return "".join(out)
 

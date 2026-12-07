@@ -184,6 +184,7 @@ def level_name(score) -> Optional[str]:
     value = number(score)
     if value is None:
         return None
+    value = round(value, 1)  # the level of the score as shown, so 6.45 shown as 6.5 reads Strong
     return next((name for top, name in LEVEL_CUTS if value < top), LEVEL_CUTS[-1][1])
 
 

@@ -113,7 +113,7 @@ class AgentMode(CliCase):
         self.run_cli(["submit", "--profile", "--file", self.answer_file(answer), "--work", str(self.work)])
         profile = json.loads((self.work / "profile.json").read_text())
         self.assertNotIn("extra", profile)
-        self.assertEqual(set(profile["growth_edge"][0]), {"title", "advice"})
+        self.assertEqual(set(profile["growth_edge"][0]), {"axis", "title", "advice"})
 
     def test_bad_profile_is_rejected(self):
         self.submit_all()

@@ -81,24 +81,19 @@ Options: `/aq:run --since 60d` for a longer window, `--project NAME` for one pro
 
 ## What the report shows
 
-`report.html` reads like a short lab report, in light or dark mode, on a laptop or a phone:
+`report.html` opens on one screen, about 150 words, that answers three questions:
 
-1. **Overview**: a diagram with one graduated cylinder per axis, filled to your score, plus your
-   archetype.
-2. **Your level, axis by axis**: what each axis measures, a 1 to 10 ruler split into levels
-   (Starting out, Solid, Strong, Exceptional) with a dot for every piece of work scored and a bar
-   for your usual range, what you do today, and what the next level looks like with an example
-   prompt to copy.
-3. **Compared with others**: where you sit among people who have published their AQ. It stays
-   hidden until AQ ships a comparison from at least 20 people on the same rubric, so it is never
-   made up.
-4. **Practice plan**: two or three things to change, each with a prompt to try, and how to tell
-   it worked.
-5. **Progress**: from your second run, the change on each axis since last time. Earlier
-   `scores.json` files are kept in `~/aq-report/history`.
-6. **Evidence**: what actually happened (tests run, work shipped, work thrown away), then every
-   piece of work that was scored, coloured by level, whether its last test and check passed, and the reasons.
-7. **Field notes**: the fun counts (your peak hour, politeness, longest run), then the methods.
+- **Where you are:** your archetype, your five scores with a level for each (Starting out, Solid,
+  Strong, Exceptional), and the numbers behind them from your own history.
+- **What works:** when one axis is Strong or better, one thing to keep doing, in the scorer's
+  words about your own work.
+- **What next:** one change for your weakest axis, written as "when X, do Y", a prompt to copy,
+  and the score to aim for when you run AQ again in two weeks.
+
+Everything else is one click away, folded under that screen: why each score (with a ruler for
+every piece of work), what actually happened (tests, pushes, rework), your habits and prompts
+worth rethinking, fun stats, your progress from the second run, how you compare once 20 people
+have published on the same rubric, the share kit, and how it was scored. Light or dark, laptop or phone.
 
 Every report says which rubric version and which model scored it. When the rubric changes, the
 version goes up, so results from different versions are not mixed.
@@ -126,7 +121,12 @@ AQ is tested like a model, not eyeballed.
   Every scoring run of 0.3 so far (four, two models) put 28 to 33 of 40 axes in band, with
   the archetype right in 7 or 8 of 8. The table is the final run.
 
-- **The counting is tested line by line.** Around 290 automated tests, including thousands of
+  Rubric 0.4 changes only the report: each suggestion names the axis it lifts and is written as
+  a "when X, do Y" line, and a level is read from the score as shown (6.45 shows as 6.5, Strong).
+  The axis rules are the same as 0.3, so the table still describes axis accuracy. The 0.4
+  end-to-end run has not been done yet.
+
+- **The counting is tested line by line.** Around 320 automated tests, including thousands of
   randomly generated sessions, real Claude Code and Codex transcript formats, secret redaction
   and a check that nothing private reaches `scores.json` or the share card.
 - **Results, not style.** Tests run, failures left open, work shipped and work thrown away are

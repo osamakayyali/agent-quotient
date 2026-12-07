@@ -52,7 +52,7 @@ def profile():
     return {
         "status": "judged", "archetype": ARCHETYPES[0], "secondary": ARCHETYPES[1],
         "patterns": [{"title": "Plans " + SECRET, "summary": "Summary " + SECRET, "quotes": ["q " + SECRET]}],
-        "growth_edge": [{"title": "Edge " + SECRET, "advice": "Advice " + SECRET}] * 3,
+        "growth_edge": [{"axis": "craft", "title": "Edge " + SECRET, "advice": "Advice " + SECRET}] * 3,
         "questionable_prompts": [{"prompt": "fix it " + SECRET, "reason": "vague " + SECRET}],
     }
 

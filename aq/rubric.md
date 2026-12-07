@@ -1,4 +1,5 @@
-<!-- rubric-version: 0.3 -->
+<!-- rubric-version: 0.4 -->
+<!-- same-axis-rules-as: 0.3 -->
 # AQ rubric
 
 This is AQ's own scoring guide.
@@ -324,9 +325,12 @@ signals; shipping and direction usually low or mid.
 - **patterns**: 1 to 5 decision patterns the person repeats (aim for 3), each with a title of
   at most 80 characters, a summary of at most 400 characters, and up to 3 quotes taken from the
   episode quotes.
-- **growth_edge**: 3 to 5 specific suggestions, each with a title of at most 80 characters and
-  concrete advice of at most 400 characters that the person could try in their next session.
-  Aim at the weakest axes, and say what to type differently.
+- **growth_edge**: 3 to 5 specific suggestions, the most useful first. Each has the `axis` it
+  lifts (one of the five axis keys), a title of at most 80 characters written as one if-then
+  line ("When you ask for a feature, ask for the tests in the same prompt"), and concrete advice
+  of at most 400 characters that the person could try in their next session, with the exact
+  words to type in double quotes. Aim at the weakest axes, and talk about the work, not the
+  person's character.
 - **questionable_prompts**: up to 3 of the person's prompts that most hurt the result (vague
   asks, accepting a visible mistake, skipping a test that was failing), copied exactly from the
   episode quotes or the counted signals (at most 300 characters), each with a one-line reason
@@ -342,7 +346,7 @@ Return one JSON object and nothing else:
   "archetype": "The Planner",
   "secondary": "The Perfectionist",
   "patterns": [{"title": "...", "summary": "...", "quotes": ["..."]}],
-  "growth_edge": [{"title": "...", "advice": "..."}],
+  "growth_edge": [{"axis": "craft", "title": "When you ...", "advice": "..."}],
   "questionable_prompts": [{"prompt": "...", "reason": "..."}]
 }
 ```

@@ -5,11 +5,12 @@ install or an installed package. The repo-root rubric.md only points here.
 """
 import re
 from pathlib import Path
-from typing import List
+from typing import FrozenSet, List
 
 RUBRIC_PATH = Path(__file__).resolve().parent / "rubric.md"
 
 _VERSION_RE = re.compile(r"^<!--\s*rubric-version:\s*(\S+)\s*-->\s*$")
+_SAME_AXIS_RE = re.compile(r"^<!--\s*same-axis-rules-as:\s*(.+?)\s*-->\s*$", re.M)
 _REPORT_PART = "\n## Part 2:"
 _ARCHETYPES_HEADING = "### Archetypes"
 
@@ -20,6 +21,15 @@ def parse_version(text: str) -> str:
     if not match:
         raise ValueError("rubric.md must start with <!-- rubric-version: X -->, found %r" % first[:80])
     return match.group(1)
+
+
+def parse_comparable(text: str) -> FrozenSet[str]:
+    """This version plus any earlier ones the rubric says score the axes by the same rules, so
+    their scores can sit side by side (deltas, progress). Declared as
+    <!-- same-axis-rules-as: 0.3, 0.2 --> under the version line."""
+    match = _SAME_AXIS_RE.search(text.split("\n# ", 1)[0])
+    earlier = [v.strip() for v in match.group(1).split(",")] if match else []
+    return frozenset([parse_version(text)] + [v for v in earlier if v])
 
 
 def parse_archetypes(text: str) -> List[str]:
@@ -41,6 +51,7 @@ def parse_archetypes(text: str) -> List[str]:
 _TEXT = RUBRIC_PATH.read_text(encoding="utf-8")
 
 RUBRIC_VERSION = parse_version(_TEXT)
+COMPARABLE_VERSIONS = parse_comparable(_TEXT)
 ARCHETYPES = parse_archetypes(_TEXT)
 
 # Every judge prompt starts with this line, so the parsers can drop the judge's own sessions

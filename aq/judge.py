@@ -168,6 +168,8 @@ def validate_report(obj) -> List[str]:
             if not isinstance(g, dict):
                 errors.append(label + " must be an object")
                 continue
+            if g.get("axis") not in AXES:
+                errors.append("%s.axis must be one of %s" % (label, ", ".join(AXES)))
             _check_text(errors, label + ".title", g.get("title"), TITLE_CAP)
             _check_text(errors, label + ".advice", g.get("advice"), SUMMARY_CAP)
 
@@ -544,7 +546,7 @@ def check_report_answer(text: str, episodes_scores: List[dict], signals: dict) -
     return obj, validate_report(obj)
 
 
-REPORT_ITEM_KEYS = {"patterns": ("title", "summary", "quotes"), "growth_edge": ("title", "advice"),
+REPORT_ITEM_KEYS = {"patterns": ("title", "summary", "quotes"), "growth_edge": ("axis", "title", "advice"),
                     "questionable_prompts": ("prompt", "reason")}
 
 

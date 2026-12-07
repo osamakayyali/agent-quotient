@@ -42,9 +42,9 @@ def valid_report(**over):
         "archetype": "The Director",
         "secondary": "The Late Shift",
         "patterns": [{"title": "Corrects fast", "summary": "Stops wrong turns early.", "quotes": ["no. stats"]}],
-        "growth_edge": [{"title": "Plan first", "advice": "Ask for a plan before porting a command."},
-                        {"title": "Keep tests", "advice": "Do not skip tests when in a hurry."},
-                        {"title": "Say done", "advice": "State what done looks like up front."}],
+        "growth_edge": [{"axis": "foresight", "title": "Plan first", "advice": "Ask for a plan before porting a command."},
+                        {"axis": "craft", "title": "Keep tests", "advice": "Do not skip tests when in a hurry."},
+                        {"axis": "user_sense", "title": "Say done", "advice": "State what done looks like up front."}],
         "questionable_prompts": [{"prompt": "skip tests for now", "reason": "Skipped tests to save time."}],
     }
     obj.update(over)
@@ -354,6 +354,8 @@ class JudgeReport(unittest.TestCase):
             "four questionable": valid_report(questionable_prompts=[{"prompt": "p", "reason": "r"}] * 4),
             "pattern without title": valid_report(patterns=[{"summary": "s", "quotes": []}]),
             "no patterns": valid_report(patterns=[]),
+            "growth item without axis": valid_report(growth_edge=[{"title": "t", "advice": "a"}] * 3),
+            "growth item on an unknown axis": valid_report(growth_edge=[{"axis": "speed", "title": "t", "advice": "a"}] * 3),
         }
         for name, obj in cases.items():
             with self.subTest(name):

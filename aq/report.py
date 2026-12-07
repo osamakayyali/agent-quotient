@@ -6,6 +6,7 @@ where it is redacted again and HTML-escaped.
 """
 import html
 import json
+import math
 import re
 import string
 from pathlib import Path
@@ -14,15 +15,14 @@ from urllib.parse import quote
 
 from aq import benchmark as bench
 from aq import levels
-from aq.figure import anatomy_svg
-from aq.charts import fingerprint_svg, level_var, ruler_svg, trend_svg
-from aq.judge import AXES, PROMPT_QUOTE_CAP, QUOTE_CAP, is_judged
+from aq.charts import level_var, ruler_svg, trend_svg
+from aq.judge import AXES, PROMPT_QUOTE_CAP, QUOTE_CAP, TITLE_CAP, is_judged
 from aq.model import TOOL_KINDS
 from aq.outcomes import REWORK_TOUCHES
 from aq.public import (AGENT_NAMES, AXIS_NAMES, NOTICE, REPO_URL, aggregate, archetype_label, badge_svg,
                        fmt_count, fmt_score, is_date, number, pairs, public_scores, share_post, share_svg)
 from aq.redact import redact
-from aq.rubric import rubric_text
+from aq.rubric import COMPARABLE_VERSIONS, rubric_text
 from aq.signals import STOP, SWEAR_RE, WEEKDAYS, caps_ratio
 
 # aggregate is part of this module's interface (tests and other tools use it).
@@ -129,46 +129,24 @@ def _facts(signals: dict) -> str:
                    for n, label in facts)
 
 
-def _archetype(profile: dict, axes: Dict[str, Optional[float]]) -> str:
-    primary, second = archetype_label(profile.get("archetype")), archetype_label(profile.get("secondary"))
-    if not primary:
-        return ('<p class="sub">The archetype step has not run yet. Run '
-                '<code>python3 -m aq report</code> again.</p>')
-    out = ('<p class="eyebrow">Your archetype</p><h3>%s</h3><p>%s</p>'
-           % (_esc(primary), _esc(archetype_blurb(primary))))
-    if second:
-        out += ('<div class="second"><p class="eyebrow">Your streak</p><h4>%s</h4><p class="sub">%s</p></div>'
-                % (_esc(second), _esc(archetype_blurb(second))))
-    scored = sorted((v, a) for a, v in axes.items() if v is not None)
-    if len(scored) >= 2:
-        out += ('<dl class="extremes"><div><dt>Strongest</dt><dd>%s <b>%s</b></dd></div>'
-                '<div><dt>Room to grow</dt><dd>%s <b>%s</b></dd></div></dl>'
-                % (_esc(AXIS_NAMES[scored[-1][1]]), fmt_score(scored[-1][0]),
-                   _esc(AXIS_NAMES[scored[0][1]]), fmt_score(scored[0][0])))
-    return out
-
-
-def _hero(profile: dict, agg: dict) -> str:
-    if not agg["judged"]:
-        return '<section class="panel"><p class="sub">%s</p></section>' % NOT_JUDGED
-    figure = anatomy_svg(agg["axes"], AXIS_NAMES)
-    return ('<section class="hero"><figure class="fig">%s</figure>'
-            '<div class="panel archetype">%s</div></section>' % (figure, _archetype(profile, agg["axes"])))
-
-
-def representative_reason(scores: List[dict], axis: str, mean: Optional[float]) -> Optional[str]:
-    """The reason from the judged episode whose score on this axis is closest to the mean;
-    ties go to the episode with more prompts."""
+def _episode_reason(scores: List[dict], axis: str, rank) -> Optional[Tuple[float, str]]:
+    """The scorer's reason and score from the judged piece of work that ranks first (lowest
+    rank(score)) on this axis; ties go to the one with more prompts."""
     best = None
     for s in (s for s in scores if is_judged(s)):
         reason = (s.get("reasons") or {}).get(axis) if isinstance(s.get("reasons"), dict) else None
         value = number(s["scores"].get(axis))
-        if not isinstance(reason, str) or not reason.strip() or value is None or mean is None:
-            continue
-        key = (abs(value - mean), -(s.get("prompt_count") or 0))
-        if best is None or key < best[0]:
-            best = (key, reason)
-    return best[1] if best else None
+        if isinstance(reason, str) and reason.strip() and value is not None:
+            key = (rank(value), -(s.get("prompt_count") or 0))
+            if best is None or key < best[0]:
+                best = (key, value, reason)
+    return (best[1], best[2]) if best else None
+
+
+def representative_reason(scores: List[dict], axis: str, mean: Optional[float]) -> Optional[str]:
+    """The reason from the piece of work whose score on this axis is closest to the mean."""
+    found = _episode_reason(scores, axis, lambda v: abs(v - mean)) if mean is not None else None
+    return found[1] if found else None
 
 
 def _delta(value: Optional[float]) -> str:
@@ -189,7 +167,7 @@ def _axis_cards(scores: List[dict], agg: dict, others: Optional[dict], deltas: D
     if not agg["judged"]:
         return '<p class="sub">%s</p>' % NOT_JUDGED
     out = []
-    for n, axis in enumerate(AXES, start=2):
+    for n, axis in enumerate(AXES, start=1):
         mean = agg["axes"][axis]
         values = levels.episode_values(scores, axis)
         spread = levels.quartiles(values)
@@ -218,21 +196,9 @@ def _axis_cards(scores: List[dict], agg: dict, others: Optional[dict], deltas: D
             cols.append('<div><p class="eyebrow">%s</p><p>%s</p>%s</div>' % (_esc(step["heading"]), _esc(step["text"]), example))
         body.append('<div class="axis-notes">%s</div>' % "".join(cols))
         out.append('<article class="panel axis" id="axis-%s">%s</article>' % (axis, "".join(body)))
-    note = ("Averages are over %s, weighted by how many prompts each had. Scores are 1 to 10: below 3.5 is "
-            "Starting out, 3.5 to 6.4 Solid, 6.5 to 8.9 Strong and 9 or more Exceptional."
-            % _plural(agg["judged"], "scored piece of work", "scored pieces of work"))
+    note = ("Averages are over %s, weighted by how many prompts each had. Scores are 1 to 10: %s."
+            % (_plural(agg["judged"], "scored piece of work", "scored pieces of work"), levels.scale_text()))
     return "".join(out) + '<p class="note">%s</p>' % note
-
-
-def _glance(agg: dict) -> str:
-    if not agg["judged"]:
-        return ""
-    pair = levels.strongest_weakest(agg["axes"])
-    caption = ""
-    if pair:
-        caption = " Strongest: %s. Most room to grow: %s." % (AXIS_NAMES[pair[0]], AXIS_NAMES[pair[1]])
-    return ('<figure class="panel fig">%s<figcaption><b>Fig. 7</b> All five axes on one scale.%s</figcaption></figure>'
-            % (fingerprint_svg(agg["axes"], AXIS_NAMES, AXES), _esc(caption)))
 
 
 def _results(signals: dict, episodes: Dict[str, dict]) -> str:
@@ -278,10 +244,7 @@ def _results(signals: dict, episodes: Dict[str, dict]) -> str:
 
 def _compare(public: dict, others: Optional[dict]) -> str:
     if not others:
-        return ('<section class="panel"><p>Comparison with other people appears here once AQ ships results '
-                'from at least %s on rubric %s, so it is never made up. Until then, the level bands above say '
-                'what each score means.</p></section>'
-                % (_plural(bench.MIN_PEOPLE, "person", "people"), _esc(public["rubric_version"] or "?")))
+        return ""
     rows = []
     for axis in AXES:
         mean = public["axes"].get(axis)
@@ -302,47 +265,160 @@ def _compare(public: dict, others: Optional[dict]) -> str:
             % (_plural(others["n"], "person", "people"), _esc(public["rubric_version"]), "".join(rows), share))
 
 
-def _watch(axis: str, sig: dict) -> Optional[str]:
-    key, label, kind = levels.WATCH[axis]
-    if not key:
-        return None
-    value = number(sig.get(key))
-    if value is None:
-        return None
-    return "%s: %s" % (label, _pct(value) if kind == "share" else fmt_count(value))
+def _fact(axis: str, sig: dict, scores: List[dict], strength: bool = False) -> Optional[str]:
+    """The axis's hard number from the person's own data, as a phrase: its signal if there is one,
+    else the middle half of its scores across the pieces of work. A zero never backs a strength."""
+    key, phrase, kind = levels.WATCH[axis]
+    value = number(sig.get(key)) if key else None
+    if value is not None and not (strength and value == 0):
+        return phrase.format(_pct(value) if kind == "share" else fmt_count(value))
+    values = levels.episode_values(scores, axis)
+    spread = levels.quartiles(values)
+    if not spread or fmt_score(spread[0]) == fmt_score(spread[1]):
+        return None  # a range of one value would only repeat the score
+    return "most pieces of work scored %s to %s" % (fmt_score(spread[0]), fmt_score(spread[1]))
 
 
-def _practice(profile: dict, agg: dict, public: dict) -> str:
-    edges = _items(profile, "growth_edge")
-    if not agg["judged"] or not edges:
-        return '<p class="sub">%s</p>' % (NOT_JUDGED if not agg["judged"] else "No growth edge was written.")
-    drills = []
-    for i, g in enumerate(edges[:3], start=1):
-        advice = str(g.get("advice", ""))
-        example = levels.example_prompt(advice)
-        drills.append('<article class="panel drill"><p class="num">%02d</p><h3>%s</h3><p>%s</p>%s</article>'
-                      % (i, _said(g.get("title", "")).rstrip("."), _said(advice),
-                         '<p class="try"><span>Try this</span><code>%s</code></p>' % _said(example) if example else ""))
-    pair = levels.strongest_weakest(agg["axes"])
-    measure = ""
-    if pair:
-        weak = pair[1]
-        mean = agg["axes"][weak]
-        step = levels.next_step(weak, mean)
-        target = 3.5 if mean is not None and mean < 3.5 else 6.5
-        goal = ("lift %s from %s to %s or more" % (AXIS_NAMES[weak], fmt_score(mean), fmt_score(target))
-                if mean is not None and mean < target else "hold %s above %s" % (AXIS_NAMES[weak], fmt_score(target)))
-        watch = _watch(weak, public["signals"])
-        measure = ('<article class="panel drill measure"><p class="num">✓</p><h3>How you will know it worked</h3>'
-                   '<p>Work this way for two weeks, then run AQ again. The goal: %s.%s</p></article>'
-                   % (_esc(goal), " %s." % _esc(watch) if watch else ""))
-    return '<section class="drills">%s%s</section>' % ("".join(drills), measure)
+def _first_sentence(text: str, words: int) -> str:
+    """The first sentence, cut to at most this many words: the first screen has a word budget."""
+    sentence = levels.first_sentences(str(text), 1).split()
+    return " ".join(sentence) if len(sentence) <= words else " ".join(sentence[:words]).rstrip(",;:") + "…"
+
+
+def _goal(axis: str, mean: float) -> str:
+    """A two-week goal from the score as shown: hold Exceptional; reach the next level when it is
+    0.3 to 1 point away; otherwise half a point up, rounded to the half point."""
+    top = levels.LEVEL_RANGES["Exceptional"][0]
+    if mean >= top:
+        return "keep %s at %s+" % (AXIS_NAMES[axis], levels.fmt_cut(top))
+    gap = next(cut for cut, _ in levels.LEVELS if cut > mean) - mean
+    target = mean + gap if 0.3 <= gap <= 1.0 else math.ceil((mean + 0.5) * 2) / 2
+    return "aim for %s %s+ (now %s)" % (AXIS_NAMES[axis], levels.fmt_cut(target), fmt_score(mean))
+
+
+def _score_row(axis: str, value: Optional[float], delta: Optional[float], lowest: bool) -> str:
+    width = 0 if value is None else max(2, min(100, value * 10))
+    level = levels.level(value) or "Not scored"
+    return ('<li%s><span class="name">%s%s</span><span class="track"><span class="fill" style="width:%.0f%%">'
+            '</span></span><b>%s</b><span class="meta">%s%s</span></li>'
+            % (' class="weak"' if lowest else "", _esc(AXIS_NAMES[axis]),
+               '<em class="tag"><span>Your </span>lowest</em>' if lowest else "", width, fmt_score(value), _esc(level),
+               _delta(delta)))
+
+
+def _focus(profile: dict, axes: Dict[str, Optional[float]]) -> dict:
+    """What the first screen points at, decided once so the summary and "More things to try" agree:
+    the strongest axis, the lowest ones, whether the scores are even, and the one step to try with
+    the index of the growth edge it came from (None when it came from the rubric)."""
+    scored = {a: axes[a] for a in AXES if axes.get(a) is not None}
+    if not scored:
+        return {"strong": None, "lows": [], "even": False, "step": None, "edge": None}
+    top, bottom = max(scored.values()), min(scored.values())
+    even = len(scored) > 1 and top - bottom < levels.EVEN_SPREAD
+    strong = next(a for a in scored if top - scored[a] < levels.TIE)
+    exceptional = bottom >= levels.LEVEL_RANGES["Exceptional"][0]
+    lows = [] if even or exceptional or len(scored) < 2 else [a for a in scored if scored[a] - bottom < levels.TIE]
+    edges = [(i, e) for i, e in enumerate(_items(profile, "growth_edge")) if e.get("axis") in scored]
+    # The lowest axis the scorer had a suggestion for; with even scores, the scorer's first suggestion.
+    pool = lows or ([e["axis"] for _, e in edges[:1]] if even else [])
+    pool = pool or [next(a for a in scored if scored[a] - bottom < levels.TIE)]
+    found = next(((i, e) for i, e in edges if e["axis"] in pool), None)
+    if found is None:
+        axis = pool[0]
+        step = {"axis": axis, "text": levels.NEXT_STEP[axis][0], "example": levels.NEXT_STEP[axis][1]}
+        return {"strong": strong, "lows": lows, "even": even, "step": step, "edge": None}
+    i, edge = found
+    example = levels.example_prompt(str(edge.get("advice", "")))
+    if not example or len(example.split()) > 18:  # no short prompt from the scorer: the rubric's own
+        example = levels.NEXT_STEP[edge["axis"]][1]
+    title = " ".join(str(edge.get("title", "")).split())
+    if not re.match(r"when\b", title, re.I):  # only a when-then line reaches the first screen
+        title = levels.NEXT_STEP[edge["axis"]][0]
+    step = {"axis": edge["axis"], "text": _clip(title, TITLE_CAP), "example": example}
+    return {"strong": strong, "lows": lows, "even": even, "step": step, "edge": i}
+
+
+def _headline(axes: Dict[str, Optional[float]], focus: dict) -> str:
+    """The first screen in one line, from the scores: what is strong and what is next."""
+    strong, step = focus["strong"], focus["step"]
+    if strong is None:
+        return "Your scores"
+    nxt = step["axis"] if step else None
+    if focus["even"]:
+        names = {levels.level(v) for v in axes.values() if v is not None}
+        level = names.pop() if len(names) == 1 else None
+        head = ("Even scores, all %s." % level) if level in ("Strong", "Exceptional") else "Your scores are even."
+        return head + (" %s is next." % AXIS_NAMES[nxt] if nxt else "")
+    best = "is your strength" if axes[strong] >= levels.LEVEL_RANGES["Strong"][0] else "is your best so far"
+    head = "%s %s." % (AXIS_NAMES[strong], best)
+    return head + (" %s is next." % AXIS_NAMES[nxt] if nxt and nxt != strong else "")
+
+
+def _summary(agg: dict, public: dict, scores: List[dict], deltas: Dict[str, Optional[float]], focus: dict) -> str:
+    """The first screen: who you are as a builder, the numbers behind it, and one thing to try next."""
+    if not agg["judged"]:
+        return '<section class="summary panel"><p class="sub">%s</p></section>' % NOT_JUDGED
+    axes, sig = agg["axes"], public["signals"]
+    strong, lows, step = focus["strong"], focus["lows"], focus["step"]
+    named = [a for a in (strong, step and step["axis"]) if a] if not focus["even"] else []
+    days = public["days_seen"]
+    arch = public["archetype"]
+    out = ['<p class="eyebrow">Your AQ%s · %s%s</p>' % (
+        ' · <a href="#habits">%s</a>' % _esc(arch) if arch else "",
+        _plural(agg["judged"], "piece of work", "pieces of work"), ", %s" % _plural(days, "day") if days else "")]
+    out.append("<h2>%s</h2>" % _esc(_headline(axes, focus)))
+    evidence = []
+    for axis in dict.fromkeys(named):
+        fact = _fact(axis, sig, scores, strength=axis == strong)
+        if fact:
+            evidence.append("%s %s: %s." % (AXIS_NAMES[axis], fmt_score(axes[axis]), fact))
+    if focus["even"]:
+        evidence.append("Your scores sit within %s of each other." % fmt_score(levels.EVEN_SPREAD))
+    if evidence:
+        out.append('<p class="because"><span>In numbers</span> %s</p>' % _esc(" ".join(evidence)))
+    cuts = ";".join("--cut%d:%s%%" % (i + 1, fmt_score(top * 10)) for i, (top, _) in enumerate(levels.LEVELS[:-1]))
+    out.append('<ul class="scores" style="%s">%s</ul>' % (cuts, "".join(
+        _score_row(a, axes[a], deltas.get(a), a in lows) for a in AXES)))
+    out.append('<p class="scale">%s</p>'
+               % _esc(levels.scale_short()))
+    rows = []
+    best = _episode_reason(scores, strong, lambda v: -v) if strong else None  # the best piece of work
+    strength = levels.LEVEL_RANGES["Strong"][0]
+    if best and best[0] >= strength:  # quote only work that itself scored Strong or better
+        label = "Keep doing" if axes[strong] >= strength else "Your best so far"
+        rows.append((label, '<p>%s</p>' % _said(_first_sentence(best[1], 18))))
+    if step:
+        box = ('<div class="copy"><code id="try">%s</code>'
+               '<button class="button ghost" type="button" data-copy="try">Copy</button></div>'
+               % _said(step["example"]) if step["example"] else "")
+        rows.append(("Try next · " + AXIS_NAMES[step["axis"]], '<p>%s</p>%s' % (_said(step["text"]), box)))
+        now = None if step["axis"] in named else _fact(step["axis"], sig, scores)  # else already shown above
+        rows.append(("You will know", "<p>Run AQ in two weeks: %s%s.</p>"
+                     % (_esc(_goal(step["axis"], axes[step["axis"]])), _esc("; today " + now) if now else "")))
+    out.append('<dl class="next">%s</dl>' % "".join(
+        '<div><dt>%s</dt><dd>%s</dd></div>' % (_esc(k), v) for k, v in rows))
+    if levels.confidence(agg["judged"]) == "low":
+        out.append('<p class="note">Few pieces of work so far: treat as rough. <a href="#method">Why</a></p>')
+    return '<section class="summary panel" id="summary">%s</section>' % "".join(out)
+
+
+def _more_ideas(profile: dict, judged: bool, used: Optional[int]) -> str:
+    """The scorer's other suggestions: every growth edge except the one the first screen shows."""
+    edges = [g for i, g in enumerate(_items(profile, "growth_edge")) if i != used]
+    if not judged or not edges:
+        return ""
+    cells = []
+    for g in edges:
+        example = levels.example_prompt(str(g.get("advice", "")))
+        cells.append('<article class="panel drill"><h3>%s</h3><p>%s</p>%s</article>'
+                     % (_said(g.get("title", "")).rstrip("."), _said(g.get("advice", "")),
+                        '<p class="try"><span>Try this</span><code>%s</code></p>' % _said(example) if example else ""))
+    return '<h4 class="minor">More things to try</h4><section class="drills">%s</section>' % "".join(cells)
 
 
 def _progress(history: List[dict], public: dict) -> str:
     if not history:
-        return ('<p class="sub">This is your first run. Run AQ again in a couple of weeks and this section '
-                'will show what changed.</p>')
+        return ""
     last = history[-1]
     since = last.get("label") or "your last run"
     rows = []
@@ -392,7 +468,7 @@ def _evidence(scores: List[dict], episodes: Dict[str, dict]) -> str:
                     % (_said(meta.get("date") or "–"), _said(meta.get("project") or "–"),
                        fmt_count(s.get("prompt_count") or 0), "".join(cells), mark, detail))
     return ('<section class="panel evidence"><div class="ephead"><span>Date</span><span>Project</span>'
-            '<span>Prompts</span>%s<span title="Did the last test and the last check both pass?">Tests</span></div>%s<p class="note"><b>Fig. 8</b> Every piece of work that was scored, one row '
+            '<span>Prompts</span>%s<span title="Did the last test and the last check both pass?">Tests</span></div>%s<p class="note"><b>Fig. 6</b> Every piece of work that was scored, one row '
             'each, coloured by level. Open a row to read why it got those scores.</p></section>'
             % (head, "".join(rows)))
 
@@ -628,28 +704,23 @@ def _patterns(profile: dict, judged: bool) -> str:
         for p in patterns)
 
 
+def _archetype(profile: dict) -> str:
+    """The archetype in full, with the runner-up, at the top of the habits fold."""
+    arch, second = archetype_label(profile.get("archetype")), archetype_label(profile.get("secondary"))
+    if not arch:
+        return '<p class="sub">No builder type yet: the scorer has not named one.</p>'
+    out = '<section class="panel"><h3>%s</h3><p>%s</p>' % (_esc(arch), _esc(archetype_blurb(arch)))
+    if second:
+        out += '<p class="sub">Also a bit of %s: %s</p>' % (_esc(second), _esc(archetype_blurb(second)))
+    return out + "</section>"
+
+
 def _questionable(profile: dict, judged: bool) -> str:
     items = [q for q in _items(profile, "questionable_prompts") if isinstance(q.get("prompt"), str)]
     if not items:
         return '<p class="sub">%s</p>' % (NOT_JUDGED if not judged else "None stood out. Nice.")
     return "".join('<div class="qp"><blockquote>%s</blockquote><p>%s</p></div>'
                    % (_said(_clip(q["prompt"], PROMPT_QUOTE_CAP)), _said(q.get("reason", ""))) for q in items)
-
-
-def _verdict(public: dict) -> str:
-    """The one-line answer to "what's my level?" for the top of the page."""
-    pair = levels.strongest_weakest(public["axes"])
-    if not pair:
-        return ""
-    parts = []
-    if public.get("archetype"):
-        parts.append("<b>%s</b>" % _esc(public["archetype"]))
-    for label, axis in (("strongest", pair[0]), ("most room to grow", pair[1])):
-        value = public["axes"][axis]
-        parts.append('%s: %s <span class="chip" style="--c:%s">%s %s</span>'
-                     % (label[0].upper() + label[1:], _esc(AXIS_NAMES[axis]), level_var(value),
-                        _esc(levels.level(value)), fmt_score(value)))
-    return '<p class="verdict">%s</p>' % "".join("<span>%s</span>" % part for part in parts)
 
 
 def _specimen(signals: dict, public: dict) -> str:
@@ -660,7 +731,7 @@ def _specimen(signals: dict, public: dict) -> str:
     rows = [("Period", period), ("Agents", _title_agents(signals)),
             ("Work scored", "%s from %s" % (_plural(eps["judged"], "piece"), _plural(signals.get("sessions") or 0, "session")))]
     cells = "".join('<div><dt>%s</dt><dd>%s</dd></div>' % (_esc(k), _esc(v)) for k, v in rows)
-    return (_verdict(public) + '<dl class="specimen">%s<div><dt>Confidence</dt><dd><span class="badge %s">%s</span></dd></div></dl>'
+    return ('<dl class="specimen">%s<div><dt>Confidence</dt><dd><span class="badge %s">%s</span></dd></div></dl>'
             '<p class="conf-note">%s</p>' % (cells, conf, conf, _esc(levels.CONFIDENCE_NOTE[conf])))
 
 
@@ -687,6 +758,8 @@ def _method(signals: dict, public: dict) -> str:
         "Direction, questions and politeness are matched by keyword, so treat them as rough. The archetype, "
         "scores, patterns and growth edge come from the scorer reading episodes against the rubric.",
         "Claude Code deletes transcripts after 30 days by default, so older work may be missing.",
+        "Progress over time appears from your second run. A comparison with others appears once at least "
+        "%s people have published scores on this rubric." % bench.MIN_PEOPLE,
     ]
     if signals.get("typo_rate") is None:
         lines.append("No system dictionary was found, so typo and dictation counts are skipped.")
@@ -702,7 +775,7 @@ def _share(public: dict, svg: str) -> str:
     badge = badge_svg(public)
     markdown = "[![My AQ](aq-badge.svg)](%s)" % REPO_URL
     return (
-        '<h4 class="minor" id="share">Share your AQ</h4><section class="panel share">%s'
+        '<section class="panel share">%s'
         '<div class="actions"><a class="button" download="aq-card.svg" href="%s">Download card (SVG)</a>'
         '<button class="button" type="button" data-png>Download card (PNG)</button>'
         '<span>Made only from scores.json: scores and labels, never your prompts.</span></div>'
@@ -727,31 +800,43 @@ def render_report(signals: dict, scores: List[dict], profile: dict, public: dict
     signals = signals if isinstance(signals, dict) else {}
     profile = profile if isinstance(profile, dict) else {}
     history = [h for h in history or [] if isinstance(h, dict)]
-    agg = {"axes": public["axes"], **public["episodes"]}
+    # Every judgement on the page (levels, ties, headline, goal) reads the score as shown, to one decimal.
+    shown = {a: None if v is None else round(v, 1) for a, v in public["axes"].items()}
+    agg = {**public["episodes"], "axes": shown}
     judged = bool(agg["judged"])
     others = bench.for_version(bench.load() if benchmark is None else benchmark, public["rubric_version"])
     deltas = levels.deltas(public["axes"], history[-1]) if history else {}
+    focus = _focus(profile, shown)
     template = string.Template(TEMPLATE_PATH.read_text(encoding="utf-8"))
+    folds = [
+        ("why", "Why each score", "What the scorer saw on each axis, and what the next level looks like.",
+         _axis_cards(scores, agg, others, deltas)),
+        ("happened", "What actually happened", "Tests, pushes and rework, and every piece of work that was scored.",
+         _results(signals, episodes or {}) + _evidence(scores, episodes or {})),
+        ("habits", "Your habits", "Your builder type in full, patterns in how you work, prompts worth rethinking "
+         "and more things to try.",
+         _archetype(profile) + '<h4 class="minor">Patterns</h4>' + _patterns(profile, judged)
+         + '<h4 class="minor">Prompts worth rethinking</h4><section class="panel">%s</section>'
+         % _questionable(profile, judged) + _more_ideas(profile, judged, focus["edge"])),
+        ("progress", "What changed since last time", "Your scores across runs.", _progress(history, public)),
+        ("compare", "Compared with others", "Where you sit among people who published their AQ.",
+         _compare(public, others)),
+        ("fun", "Fun stats", "Peak hours, tools, projects and quirks. Not part of the scores.",
+         '<div class="facts">%s</div>%s<section class="two"><div class="panel">%s</div><div class="panel">%s</div>'
+         '</section><section class="two"><div class="panel">%s</div><div class="panel">%s</div></section>'
+         % (_facts(signals), _cards(signals), _hours(signals), _weekdays(signals), _tools(signals),
+            _projects(signals))),
+        ("share", "Share your AQ", "A card, a ready-made post and a README badge. Never your prompts.",
+         _share(public, svg)),
+        ("method", "How this was scored", "The period, how sure the scores are, and the limits.",
+         _specimen(signals, public) + '<section class="method">%s</section>' % _method(signals, public)),
+    ]
     return template.substitute(
         agents=_esc(_title_agents(signals)),
-        specimen=_specimen(signals, public),
-        facts=_facts(signals),
-        hero=_hero(profile, agg),
-        axes=_axis_cards(scores, agg, others, deltas),
-        glance=_glance(agg) + _results(signals, episodes or {}),
-        compare=_compare(public, others),
-        practice=_practice(profile, agg, public),
-        progress=_progress(history, public),
-        evidence=_evidence(scores, episodes or {}),
-        cards=_cards(signals),
-        hours=_hours(signals),
-        weekdays=_weekdays(signals),
-        tools=_tools(signals),
-        projects=_projects(signals),
-        patterns=_patterns(profile, judged),
-        questionable=_questionable(profile, judged),
-        share=_share(public, svg),
-        method=_method(signals, public),
+        summary=_summary(agg, public, scores, deltas, focus),
+        folds="".join('<details class="fold" id="%s"><summary><b>%s</b><span>%s</span></summary>'
+                      '<div class="fold-body">%s</div></details>' % (key, _esc(title), _esc(hint), body)
+                      for key, title, hint, body in folds if body),
         notice=html.escape(NOTICE, quote=False),
     )
 
@@ -802,7 +887,7 @@ def write_outputs(out_dir: Path, signals: dict, scores: List[dict], profile: dic
     scores = [s for s in scores or [] if isinstance(s, dict)]
     public = public_scores(signals, scores, profile, meta)
     history = [h for h in keep_history(out_dir, public["axes"])
-               if h.get("rubric_version") == public["rubric_version"]]
+               if h.get("rubric_version") in COMPARABLE_VERSIONS | {public["rubric_version"]}]
     svg = share_svg(public)
     paths = {"report": out_dir / "report.html", "scores": out_dir / "scores.json", "share": out_dir / "share.svg",
              "badge": out_dir / "aq-badge.svg"}

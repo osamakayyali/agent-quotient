@@ -33,7 +33,7 @@ def score_answer(ep_id, value=6):
 def report_answer():
     return {"archetype": ARCHETYPES[0], "secondary": ARCHETYPES[1],
             "patterns": [{"title": "A pattern", "summary": "Does a thing.", "quotes": []}],
-            "growth_edge": [{"title": "t%d" % i, "advice": "Do better."} for i in range(3)],
+            "growth_edge": [{"axis": "craft", "title": "t%d" % i, "advice": "Do better."} for i in range(3)],
             "questionable_prompts": []}
 
 

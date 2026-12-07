@@ -16,6 +16,35 @@ from aq.rubric import rubric_text
 LEVELS: Tuple[Tuple[float, str], ...] = LEVEL_CUTS
 LEVEL_RANGES = {name: (low, min(top, 10)) for (low, _), (top, name) in zip(((1, None),) + LEVEL_CUTS[:-1], LEVEL_CUTS)}
 
+
+def fmt_cut(x: float) -> str:
+    return ("%.1f" % x).rstrip("0").rstrip(".")
+
+
+def scale_short() -> str:
+    """The level bands as score ranges: "Starting out 1-3.4 · Solid 3.5-6.4 · Strong 6.5-8.9 · Exceptional 9+"."""
+    parts = ["%s %s–%s" % (name, fmt_cut(low), fmt_cut(top - 0.1)) for top, name in LEVELS[:-1]
+             for low in [LEVEL_RANGES[name][0]]]
+    return " · ".join(parts + ["%s %s+" % (LEVELS[-1][1], fmt_cut(LEVELS[-2][0]))])
+
+
+def scale_text() -> str:
+    """The level bands in words: "below 3.5 Starting out, 3.5 to 6.4 Solid, ..., 9 and up Exceptional"."""
+    parts = []
+    for i, (top, name) in enumerate(LEVELS):
+        low = LEVELS[i - 1][0] if i else None
+        if low is None:
+            parts.append("below %s %s" % (fmt_cut(top), name))
+        elif top > 10:
+            parts.append("%s and up %s" % (fmt_cut(low), name))
+        else:
+            parts.append("%s to %s %s" % (fmt_cut(low), fmt_cut(top - 0.1), name))
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+EVEN_SPREAD = 0.3  # scores closer than this have no clear strongest or weakest axis
+TIE = 0.05  # shown scores closer than this count as tied
+
 CONFIDENCE = (("low", 8), ("medium", 20))  # judged episodes below these counts
 CONFIDENCE_NOTE = {
     "low": "Under 8 pieces of work were scored, so one session can swing a score. Score more history "
@@ -24,13 +53,29 @@ CONFIDENCE_NOTE = {
     "high": "Plenty of scored work behind these numbers.",
 }
 
-# Signals the person can watch to see a drill working. Values come from scores.json.
+# The fallback next step per axis, when the scorer gave none: a when-then line and a prompt that
+# works in any project (implementation intentions: a cue, then the exact words).
+NEXT_STEP = {
+    "shipping": ("When you ask for a feature, ask for it shipped in the same prompt:",
+                 "build it, run the tests, then commit and push"),
+    "direction": ("When the agent heads the wrong way, stop it and say what you want instead:",
+                  "stop. that's not what I meant. go back and do it this way instead:"),
+    "craft": ("When the agent says it is done, ask for proof:",
+              "show me a test that fails without your change, then run the full suite"),
+    "user_sense": ("When you describe a feature, say who it is for:",
+                   "a first-time user lands here. what will confuse them? fix that first"),
+    "foresight": ("When a change spans more than one file, ask for a plan before code:",
+                  "plan this first: list the files you'll change and the risks. don't write code yet"),
+}
+
+# One hard number per axis, from the public signals: shown next to the score as evidence, and as
+# the thing to watch on the next run. Craft and shipping read what actually happened.
 WATCH = {
-    "shipping": ("peak_parallel_agents", "Most agents you ran at once", "count"),
-    "direction": ("redirect_share", "Share of prompts that redirect the agent", "share"),
-    "craft": (None, "", ""),
+    "shipping": ("outcome_ship_actions", "{} pushes, pull requests and deploys", "count"),
+    "direction": ("redirect_share", "{} of your prompts redirect the agent", "share"),
+    "craft": ("outcome_verified_share", "a test or check ran after the last edit in {} of turns", "share"),
     "user_sense": (None, "", ""),
-    "foresight": ("plan_share", "Share of prompts sent in plan mode", "share"),
+    "foresight": ("plan_share", "{} of your prompts were sent in plan mode", "share"),
 }
 
 _QUOTED = re.compile(r"[\"“]([^\"”]{8,160})[\"”]")
@@ -81,16 +126,16 @@ def next_step(axis: str, score) -> Optional[dict]:
     if value is None or 5 not in marks or 8 not in marks:
         return None
     if value < 3.5:
-        return {"heading": "Next level: Solid", "text": _first_sentences(marks[5], 1),
+        return {"heading": "Next level: Solid", "text": first_sentences(marks[5], 1),
                 "example": example_prompt(marks[8]), "target": 5}
     if value < 6.5:
-        return {"heading": "Next level: Strong", "text": _first_sentences(marks[8], 2),
+        return {"heading": "Next level: Strong", "text": first_sentences(marks[8], 2),
                 "example": example_prompt(marks[8]), "target": 8}
-    return {"heading": "What keeps you %s" % level(value), "text": _first_sentences(marks[8], 2),
+    return {"heading": "What keeps you %s" % level(value), "text": first_sentences(marks[8], 2),
             "example": None, "target": 8}
 
 
-def _first_sentences(text: str, n: int) -> str:
+def first_sentences(text: str, n: int) -> str:
     parts = re.split(r"(?<=[.!?])\s+(?=[A-Z\"“])", text)
     return " ".join(parts[:n])
 
@@ -126,13 +171,6 @@ def confidence(judged: int) -> str:
         if judged < below:
             return name
     return "high"
-
-
-def strongest_weakest(axes: Dict[str, Optional[float]]) -> Optional[Tuple[str, str]]:
-    scored = sorted((v, a) for a, v in axes.items() if number(v) is not None)
-    if len(scored) < 2:
-        return None
-    return scored[-1][1], scored[0][1]
 
 
 def deltas(axes: Dict[str, Optional[float]], previous: Optional[dict]) -> Dict[str, Optional[float]]:

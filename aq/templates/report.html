@@ -37,19 +37,12 @@ code { font-family: var(--mono); font-size: .92em; }
 svg .mark:focus-visible { outline: none; stroke: var(--focus); stroke-width: 3; }
 header p.kicker { text-transform: uppercase; letter-spacing: .1em; font-size: 12px; color: var(--muted); margin: 0 0 10px; font-family: var(--mono); }
 h1 { font-size: 42px; line-height: 1.08; margin: 0 0 18px; letter-spacing: -.025em; }
-h2 { display: flex; align-items: baseline; gap: 12px; font-size: 22px; letter-spacing: -.01em; margin: 64px 0 6px; padding-top: 18px; border-top: 1px solid var(--ink); }
-h2 .sec { font: 600 12px/1 var(--mono); color: var(--muted); letter-spacing: .06em; }
-.lede { color: var(--muted); margin: 0 0 18px; max-width: 70ch; }
 h3 { margin: 0 0 6px; font-size: 19px; letter-spacing: -.01em; }
 .sub { color: var(--muted); margin: 0; }
 .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
 .note { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
 .panel { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 24px; min-width: 0; }
 
-/* specimen label */
-.verdict { font-size: 16px; margin: 0 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
-.verdict > span { display: inline-flex; align-items: center; gap: 8px; }
-.verdict b { font-size: 19px; }
 .specimen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin: 0; border: 1px solid var(--ink); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
 .specimen > div { padding: 10px 14px; border-right: 1px solid var(--line); min-width: 0; }
 .specimen > div:last-child { border-right: 0; }
@@ -67,17 +60,6 @@ figure.fig { margin: 0; }
 figure.fig svg { display: block; width: 100%; height: auto; }
 figure.fig figcaption, .evidence .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
 figcaption b, .note b { font-family: var(--mono); color: var(--ink); font-weight: 600; margin-right: 4px; }
-
-/* hero */
-.hero { display: grid; grid-template-columns: 7fr 4fr; gap: 14px; align-items: start; }
-.archetype h3 { font-size: 30px; line-height: 1.12; }
-.archetype p { margin: 0; }
-.archetype .second { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
-.archetype .second h4 { margin: 0 0 4px; font-size: 18px; }
-.extremes { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 20px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
-.extremes dt { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
-.extremes dd { margin: 0; font-size: 15px; }
-.extremes b { font-family: var(--mono); margin-left: 4px; }
 
 /* axis cards */
 .axis { margin-bottom: 14px; }
@@ -104,9 +86,7 @@ figcaption b, .note b { font-family: var(--mono); color: var(--ink); font-weight
 /* practice */
 .drills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .drill { position: relative; }
-.drill .num { font: 600 13px/1 var(--mono); color: var(--muted); margin: 0 0 10px; }
 .drill p { font-size: 14px; margin: 0; }
-.drill.measure { border-color: var(--ink); }
 
 /* progress */
 .prog { display: grid; grid-template-columns: 180px 160px 50px 1fr; gap: 14px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
@@ -188,25 +168,19 @@ button.button { border: 0; cursor: pointer; font-family: inherit; }
 .method { font-size: 13px; color: var(--muted); }
 .method ul { margin: 0; padding-left: 20px; }
 .method li { margin-bottom: 6px; }
-nav.toc { display: flex; flex-wrap: wrap; margin-top: 28px; font: 12px/1.9 var(--mono); color: var(--muted); }
-nav.toc a { color: inherit; text-decoration: none; margin-right: 14px; white-space: nowrap; }
-nav.toc a:hover { color: var(--ink); text-decoration: underline; }
 footer { max-width: 1040px; margin: 0 auto; padding: 24px 24px 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 footer p { margin: 0 0 4px; }
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface-1); font-size: 12px; padding: 5px 8px; border-radius: 6px; opacity: 0; transition: opacity .08s; z-index: 10; max-width: calc(100vw - 16px); white-space: normal; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
 @media (max-width: 860px) {
   .specimen > div { border-bottom: 1px solid var(--line); }
-  .hero { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   main { padding: 32px 16px 32px; }
   footer { padding: 20px 16px 40px; }
   h1 { font-size: 30px; }
-  h2 { margin-top: 48px; }
   .two, .patterns, .drills, .axis-notes { grid-template-columns: 1fr; }
   .panel { padding: 18px; }
-  .archetype h3 { font-size: 26px; }
   .facts { gap: 16px 24px; }
   .fact b { font-size: 24px; }
   .grid { grid-template-columns: 1fr; }
@@ -215,6 +189,8 @@ footer p { margin: 0 0 4px; }
   .prog { grid-template-columns: 1fr 50px 70px; }
   .prog .trend { display: none; }
   .ephead, .ep summary { grid-template-columns: 84px repeat(5, 1fr) 28px; }
+  .evidence { overflow-x: auto; }
+  .ephead, .ep summary { min-width: 340px; }
   .ephead span:nth-child(2), .ephead span:nth-child(3), .ep .proj, .ep .n { display: none; }
 }
 @media (max-width: 560px) {
@@ -225,7 +201,6 @@ footer p { margin: 0 0 4px; }
   .facts { display: grid; grid-template-columns: 1fr 1fr; }
   .ruler text.tick { font-size: 20px; }
   .ruler text.band { font-size: 14px; letter-spacing: 0; }
-  .fingerprint text.band { display: none; }
   .ephead { font-size: 9px; letter-spacing: 0; }
   #hours .bar .tick { visibility: hidden; }
   #hours .bar:nth-child(6n+1) .tick { visibility: visible; }
@@ -233,7 +208,55 @@ footer p { margin: 0 0 4px; }
 @media print {
   body { background: #fff; }
   .panel, .card, .axis, figure { break-inside: avoid; }
-  #tip, nav.toc, .share .actions, .share .kit { display: none; }
+  #tip, .share .actions, .share .kit { display: none; }
+}
+
+/* first screen */
+.summary { padding: 28px; }
+.summary h2 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; margin: 2px 0 12px; }
+.summary .eyebrow a { color: inherit; }
+.because { margin: 0 0 18px; max-width: 70ch; }
+.because span { font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink); margin-right: 6px; }
+.scores { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 8px; }
+.scores li { display: grid; grid-template-columns: 200px minmax(60px, 1fr) 36px 160px; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.scores .tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid var(--ink); border-radius: 99px; font: 600 11px/1.5 var(--mono); font-style: normal; vertical-align: 1px; }
+.scores .track { position: relative; height: 10px; background: var(--track); border-radius: 99px; overflow: hidden; }
+/* level cuts, set from the level bands on the list */
+.scores .track::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, transparent calc(var(--cut1) - 1px), var(--surface-1) 0 var(--cut1), transparent 0 calc(var(--cut2) - 1px), var(--surface-1) 0 var(--cut2), transparent 0 calc(var(--cut3) - 1px), var(--surface-1) 0 var(--cut3), transparent 0); }
+.scores .fill { display: block; height: 100%; border-radius: 99px; background: var(--series-1); }
+.scores b { text-align: right; }
+.scores .meta { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: baseline; }
+.scores li.weak .name { font-weight: 600; }
+.scale { margin: -12px 0 20px; font-size: 12px; color: var(--muted); }
+.next { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 14px 24px; border-top: 1px solid var(--line); padding-top: 18px; }
+.next > div { display: contents; }
+.next dt { white-space: nowrap; font: 600 11px/1.9 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.next dd { margin: 0; min-width: 0; }
+.next dd p { margin: 0; }
+.copy { display: flex; gap: 8px; margin-top: 8px; align-items: stretch; }
+.copy code { flex: 1; min-width: 0; padding: 8px 10px; background: var(--track); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.more-label { font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 36px 0 10px; }
+.fold { border-top: 1px solid var(--line); }
+.fold:last-of-type { border-bottom: 1px solid var(--line); }
+.fold > summary { cursor: pointer; list-style: none; padding: 16px 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "+"; font: 600 16px/1 var(--mono); color: var(--muted); width: 14px; }
+.fold[open] > summary::before { content: "–"; }
+.fold > summary b { font-size: 17px; }
+.fold > summary span { color: var(--muted); font-size: 14px; }
+.fold-body { padding: 4px 0 28px; }
+@media (max-width: 640px) {
+  .summary { padding: 20px; }
+  .summary h2 { font-size: 24px; }
+  .scores li { grid-template-columns: 1fr auto auto; grid-template-areas: "name meta b" "track track track"; row-gap: 4px; }
+  .scores .name { grid-area: name; }
+  .scores .track { grid-area: track; }
+  .scores b { grid-area: b; }
+  .scores .meta { grid-area: meta; font-size: 12px; gap: 4px; }
+  .scores .tag { margin-left: 6px; padding: 0 5px; font-size: 10px; text-transform: capitalize; }
+  .scores .tag span { display: none; }
+  .next { grid-template-columns: 1fr; row-gap: 2px; }
+  .next dd { margin-bottom: 12px; }
 }
 </style>
 </head>
@@ -242,56 +265,10 @@ footer p { margin: 0 0 4px; }
 <header>
   <p class="kicker">AQ · Agent Quotient · built on this machine · nothing uploaded</p>
   <h1>How you work with $agents</h1>
-  $specimen
-  <div class="facts">$facts</div>
-  <nav class="toc" aria-label="Contents"><a href="#s1">§1 Overview</a><a href="#s2">§2 Your level</a><a href="#s3">§3 At a glance</a><a href="#s4">§4 Compared with others</a><a href="#s5">§5 Practice plan</a><a href="#s6">§6 Progress</a><a href="#s7">§7 Evidence</a><a href="#s8">§8 Patterns</a><a href="#s9">§9 Field notes</a><a href="#s10">§10 Methods</a></nav>
 </header>
-
-<h2 id="s1"><span class="sec">§1</span>Overview</h2>
-<p class="lede">Your work was scored on five axes, each from 1 to 10. This is the whole picture; the sections below explain each part and what to do about it.</p>
-$hero
-
-<h2 id="s2"><span class="sec">§2</span>Your level, axis by axis</h2>
-<p class="lede">What each axis measures, where you sit, and what the next level looks like in practice.</p>
-$axes
-
-<h2 id="s3"><span class="sec">§3</span>At a glance</h2>
-$glance
-$share
-
-<h2 id="s4"><span class="sec">§4</span>Compared with others</h2>
-$compare
-
-<h2 id="s5"><span class="sec">§5</span>Your practice plan</h2>
-<p class="lede">The few changes most likely to raise your scores, picked from your own sessions.</p>
-$practice
-
-<h2 id="s6"><span class="sec">§6</span>Progress</h2>
-$progress
-
-<h2 id="s7"><span class="sec">§7</span>Evidence</h2>
-<p class="lede">The scores come from real pieces of your work, judged one at a time against the same rules.</p>
-$evidence
-
-<h2 id="s8"><span class="sec">§8</span>Decision patterns</h2>
-$patterns
-<h4 class="minor">Most questionable prompts</h4>
-<section class="panel">$questionable</section>
-
-<h2 id="s9"><span class="sec">§9</span>Field notes</h2>
-<p class="lede">The fun part: counts from your transcripts. These are not part of the scores.</p>
-$cards
-<section class="two">
-  <div class="panel">$hours</div>
-  <div class="panel">$weekdays</div>
-</section>
-<section class="two">
-  <div class="panel">$tools</div>
-  <div class="panel">$projects</div>
-</section>
-
-<h2 id="s10"><span class="sec">§10</span>Methods and limits</h2>
-<section class="method">$method</section>
+$summary
+<p class="more-label">More, if you want it</p>
+$folds
 </main>
 <footer>
   <p>$notice</p>
@@ -313,12 +290,17 @@ document.querySelectorAll('[data-tip]').forEach(el => {
   el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); });
   el.addEventListener('blur', () => { tip.style.opacity = 0; });
 });
+document.querySelectorAll('[data-copy]').forEach(b => b.setAttribute('aria-live', 'polite'));
 document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
   const box = document.getElementById(b.dataset.copy);
-  box.select();
+  const text = box.tagName === 'TEXTAREA' ? box.value : box.textContent;
   const done = () => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1500); };
-  if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, () => { document.execCommand('copy'); done(); });
-  else { document.execCommand('copy'); done(); }
+  const fallback = () => {
+    const area = document.createElement('textarea');
+    area.value = text; document.body.appendChild(area); area.select();
+    document.execCommand('copy'); area.remove(); b.focus(); done();
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
 }));
 document.querySelectorAll('[data-png]').forEach(b => b.addEventListener('click', () => {
   const svg = b.closest('.share').querySelector('svg');
@@ -331,6 +313,15 @@ document.querySelectorAll('[data-png]').forEach(b => b.addEventListener('click',
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
 }));
+window.addEventListener('beforeprint', () => document.querySelectorAll('details.fold').forEach(d => { d.open = true; }));
+// Open every fold around the target, so links into a section never land inside a closed one.
+const openFold = (hash) => {
+  let el = hash && hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+  for (; el; el = el.parentElement) if (el.tagName === 'DETAILS') el.open = true;
+};
+openFold(location.hash); window.addEventListener('hashchange', () => openFold(location.hash));
+// A link to the section already in the address bar fires no hashchange, so open it on click too.
+document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#"]'); if (a) openFold(a.getAttribute('href')); });
 </script>
 </body>
 </html>
