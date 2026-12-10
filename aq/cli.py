@@ -23,14 +23,15 @@ from collections import Counter
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
-from aq import __version__
+from aq import __version__, term
 from aq.episodes import Episode, build_episodes, session_span
 from aq.judge import (AXES, JudgeFailed, build_episode_prompt, build_report_prompt, check_episode_answer,
                       check_report_answer, episode_result, is_judged, judge_episode, judge_report,
                       extract_json, report_result)
 from aq.parsers.claude import parse_claude
+from aq.public import AGENT_NAMES
 from aq.parsers.codex import parse_codex
 from aq.rubric import RUBRIC_VERSION
 from aq.signals import compute_signals
@@ -168,19 +169,21 @@ def _git_logs(items: List[str]) -> Optional[Dict[str, str]]:
     return logs
 
 
-def cmd_scan(args) -> int:
+def _scan(args) -> Tuple[int, Optional[dict]]:
+    """Read the sessions and write the work directory. Returns the exit code and, when there was
+    something to scan, what was found."""
     try:
         git_logs = _git_logs(args.git_log)
     except ValueError as err:
         print(err, file=sys.stderr)
-        return 2
+        return 2, None
     claude_dir = Path(args.claude_dir).expanduser()
     codex_dir = Path(args.codex_dir).expanduser()
     sessions = (_read_sessions("Claude Code", parse_claude, claude_dir)
                 + _read_sessions("Codex", parse_codex, codex_dir))
     if not sessions:
         print("No Claude Code or Codex sessions found in %s and %s" % (claude_dir, codex_dir))
-        return 0
+        return 0, None
 
     want = {p.lower() for p in args.project}
     skip = {p.lower() for p in args.exclude}
@@ -194,7 +197,7 @@ def cmd_scan(args) -> int:
     if not sessions:
         print("Found sessions, but none match the window and project filters. "
               "Try a longer --since or fewer --project/--exclude.")
-        return 0
+        return 0, None
 
     work = Path(args.work)
     signals = compute_signals(sessions, None)
@@ -226,17 +229,22 @@ def cmd_scan(args) -> int:
                                "sampled": info["sampled"], "since": since.isoformat(),
                                "until": until.isoformat() if until else None,
                                "active_days": signals.get("active_days", 0)})
+    return 0, {"work": work, "sessions": per_agent, "kept": info["kept"], "total": info["total"],
+               "sampled": info["sampled"], "plan": plan}
 
+
+def cmd_scan(args) -> int:
+    code, found = _scan(args)
+    if found is None:
+        return code
+    work, per_agent, plan = found["work"], found["sessions"], found["plan"]
     print("Note: %s holds excerpts of your prompts (keys and passwords redacted) and your project "
           "paths. Keep it to yourself and delete it when you are done." % work)
     print("Sessions: %s" % (", ".join("%d %s" % (n, a) for a, n in sorted(per_agent.items()))))
-    print("Episodes: %d kept of %d%s" % (info["kept"], info["total"],
+    print("Episodes: %d kept of %d%s" % (found["kept"], found["total"],
                                          " (sampled down to --max-episodes %d)" % args.max_episodes
-                                         if info["sampled"] else ""))
-    cached = info["kept"] - len(plan)
-    print("To judge: %d (%d already scored)" % (len(plan), cached))
-    if getattr(args, "from_run", False):  # `run` goes straight on and gives its own estimate
-        return 0
+                                         if found["sampled"] else ""))
+    print("To judge: %d (%d already scored)" % (len(plan), found["kept"] - len(plan)))
     if plan:
         print("Estimate: about %s for one run each (~%ds per call)"
               % (_minutes(len(plan)), SECONDS_PER_CALL))
@@ -250,7 +258,7 @@ def _interactive() -> bool:
     return sys.stdin.isatty()
 
 
-def _confirm(message: str, assume_yes: bool) -> bool:
+def _confirm(message: str, assume_yes: bool, prompt: str = "Continue? [y/N] ") -> bool:
     print(message)
     if assume_yes:
         return True
@@ -258,8 +266,9 @@ def _confirm(message: str, assume_yes: bool) -> bool:
         print("Not running interactively and no --yes given, so nothing was run.", file=sys.stderr)
         return False
     try:
-        return input("Continue? [y/N] ").strip().lower() in ("y", "yes")
-    except EOFError:
+        return input(prompt).strip().lower() in ("y", "yes")
+    except (EOFError, KeyboardInterrupt):
+        print()
         return False
 
 
@@ -272,8 +281,8 @@ def _minutes(calls: int) -> str:
 
 
 def _calls_message(calls: int, judge: str, detail: str = "") -> str:
-    return "This will make %d calls to %s on your plan%s (about %s)." % (
-        calls, JUDGE_LABEL[judge], detail, _minutes(calls))
+    return "This will make %s to %s on your plan%s (about %s)." % (
+        _pluralise(calls, "call"), JUDGE_LABEL[judge], detail, _minutes(calls))
 
 
 def _stopped(judge: str, exc: Exception, kept: int) -> int:
@@ -282,12 +291,8 @@ def _stopped(judge: str, exc: Exception, kept: int) -> int:
     return 1
 
 
-def cmd_judge(args, runner=None) -> int:
-    work = Path(args.work)
-    if not isinstance(_load(work / "plan.json"), list):
-        print("No plan found in %s. Run `scan` first." % work, file=sys.stderr)
-        return 2
-    repeat = max(1, args.repeat)
+def _judge_todo(work: Path, repeat: int) -> List[Tuple[Episode, int]]:
+    """Each episode that has fewer than `repeat` judged runs, with how many it is missing."""
     todo = []
     for path in sorted((work / "episodes").glob("*.json")):
         ep = load_episode(path)
@@ -296,6 +301,40 @@ def cmd_judge(args, runner=None) -> int:
         have = len(judged_runs(load_score(work, ep.id, ep.content_hash)))
         if have < repeat:
             todo.append((ep, repeat - have))
+    return todo
+
+
+def _judge_each(work: Path, todo: List[Tuple[Episode, int]], judge: str, runner, on_result
+                ) -> Tuple[int, int, Optional[JudgeFailed]]:
+    """Judge and save every episode in `todo`, calling on_result(i, episode, result, runs) after each.
+    Returns (judged, unjudged, failure); a failure stops the loop, keeping what was saved."""
+    done = unjudged = 0
+    for i, (ep, missing) in enumerate(todo, 1):
+        kept = judged_runs(load_score(work, ep.id, ep.content_hash))
+        runs = list(kept)
+        try:
+            for _ in range(missing):
+                runs.append(judge_episode(ep, judge, **_judge_kwargs(runner)))
+        except JudgeFailed as exc:
+            if len(runs) > len(kept):
+                _save_score(work, runs)
+            return done, unjudged, exc
+        result = _save_score(work, runs)
+        if result["status"] == "judged":
+            done += 1
+        else:
+            unjudged += 1
+        on_result(i, ep, result, runs)
+    return done, unjudged, None
+
+
+def cmd_judge(args, runner=None) -> int:
+    work = Path(args.work)
+    if not isinstance(_load(work / "plan.json"), list):
+        print("No plan found in %s. Run `scan` first." % work, file=sys.stderr)
+        return 2
+    repeat = max(1, args.repeat)
+    todo = _judge_todo(work, repeat)
     if not todo:
         print("Nothing to judge: every episode already has %s." % _pluralise(repeat, "run"))
         return 0
@@ -303,33 +342,21 @@ def cmd_judge(args, runner=None) -> int:
     calls = sum(missing for _, missing in todo)
     detail = " (%s x %d)" % (_pluralise(len(todo), "episode"), repeat) if repeat > 1 else \
         " (%s)" % _pluralise(len(todo), "episode")
-    if getattr(args, "with_profile", False):  # `run` writes the profile next, under this same yes
-        calls += 1
-        detail = detail[:-1] + ", then your profile)"
     if not _confirm(_calls_message(calls, args.judge, detail), args.yes):
         return 1
 
-    done = unjudged = 0
-    for i, (ep, missing) in enumerate(todo, 1):
-        kept = judged_runs(load_score(work, ep.id, ep.content_hash))
-        runs = list(kept)
-        try:
-            for _ in range(missing):
-                runs.append(judge_episode(ep, args.judge, **_judge_kwargs(runner)))
-        except JudgeFailed as exc:
-            if len(runs) > len(kept):
-                _save_score(work, runs)
-            return _stopped(args.judge, exc, done)
-        result = _save_score(work, runs)
+    def show(i, ep, result, runs):
         if result["status"] == "judged":
-            done += 1
             avg = sum(result["scores"].values()) / len(AXES)
             bad = sum(1 for r in runs if r["status"] != "judged")
             note = " (%d of %d runs unjudged)" % (bad, len(runs)) if bad else ""
             print("[%d/%d] %s judged, mean %.1f%s" % (i, len(todo), ep.id, avg, note))
         else:
-            unjudged += 1
             print("[%d/%d] %s unjudged: %s" % (i, len(todo), ep.id, result.get("error", "")))
+
+    done, unjudged, failure = _judge_each(work, todo, args.judge, runner, show)
+    if failure:
+        return _stopped(args.judge, failure, done)
     print("Judged %d, unjudged %d. Next: `report`" % (done, unjudged))
     return 0
 
@@ -487,9 +514,23 @@ def _episode_meta(work: Path, scores: List[dict]) -> Dict[str, dict]:
     return out
 
 
+def _write_report(work: Path, out: Path, judge: str, signals: dict, scores: List[dict], profile: dict
+                  ) -> Tuple[Dict[str, Path], dict]:
+    """Write the report files. Returns their paths and the public scores they were built from."""
+    from aq import report
+    from aq.public import public_scores
+    judged = [s for s in scores if is_judged(s)]
+    scan = _load(work / "scan.json") or {}
+    meta = {"rubric_version": RUBRIC_VERSION, "judge_model": JUDGE_LABEL.get(judge, judge),
+            "days_seen": scan.get("days_seen"), "sampled": bool(scan.get("sampled")),
+            "tool_version": __version__}
+    paths = report.write_outputs(out, signals, scores, profile, meta, _episode_meta(work, judged))
+    return paths, public_scores(signals, scores, profile, meta)
+
+
 def cmd_report(args, runner=None) -> int:
     try:
-        from aq import report
+        from aq import report  # noqa: F401
     except ImportError:
         print("aq: the report module is not installed in this copy.", file=sys.stderr)
         return 1
@@ -520,13 +561,8 @@ def cmd_report(args, runner=None) -> int:
             return 1
         _dump(work / "profile.json", profile)
 
-    scan = _load(work / "scan.json") or {}
-    meta = {"rubric_version": RUBRIC_VERSION, "judge_model": JUDGE_LABEL.get(judge, judge),
-            "days_seen": scan.get("days_seen"), "sampled": bool(scan.get("sampled")),
-            "tool_version": __version__}
-    outputs = report.write_outputs(Path(args.out), signals, scores, profile, meta, _episode_meta(work, judged))
-    html = next((p for p in outputs.values() if Path(p).name == "report.html"), None)
-    print("Report: %s" % (html or ", ".join(str(p) for p in outputs.values())))
+    outputs, _ = _write_report(work, Path(args.out), judge, signals, scores, profile)
+    print("Report: %s" % outputs["report"])
     print("scores.json, share.svg and aq-badge.svg are safe to share; the report's \"Share your AQ\" panel has a "
           "ready-made post. report.html quotes your own prompts, so keep it to yourself.")
     return 0
@@ -570,6 +606,15 @@ def _installed_judge() -> Optional[str]:
     return next((name for name in ("claude", "codex") if shutil.which(name)), None)
 
 
+def _box(t: term.Term, lines: List[str]) -> str:
+    """Lines (plain text) in a rounded box, drawn dim."""
+    inner = max(len(line) for line in lines) + 2
+    edge = lambda left, right: t.paint(t.sym(left, "+") + t.sym("─", "-") * inner + t.sym(right, "+"), "dim")
+    side = t.paint(t.sym("│", "|"), "dim")
+    return "\n".join([edge("╭", "╮")] + ["%s %s %s" % (side, line.ljust(inner - 2), side) for line in lines]
+                     + [edge("╰", "╯")])
+
+
 def cmd_run(args, runner=None) -> int:
     """Everything in one go: scan, one confirmation, score, write the report, open it."""
     judge = args.judge or _installed_judge()
@@ -577,6 +622,12 @@ def cmd_run(args, runner=None) -> int:
         print("AQ scores your work with your own Claude Code or Codex, and neither `claude` nor `codex` "
               "is on your PATH. Install one, or run AQ inside Claude Code with /aq:run.", file=sys.stderr)
         return 2
+    t = term.Term()
+    tick = t.paint(t.sym("✓", "ok"), "green")
+    t.say("%s %s  %s" % (t.paint(t.sym("◆", "*"), "magenta"), t.paint("AQ", "bold"),
+                         t.paint("Agent Quotient · v%s" % __version__, "dim")))
+    t.say()
+
     out = Path(args.out).expanduser()
     work = out / "work"
     scan = ["scan", "--out", str(work), "--since", args.since, "--max-episodes", str(args.max_episodes),
@@ -585,23 +636,66 @@ def cmd_run(args, runner=None) -> int:
         scan += ["--project", name]
     for name in args.exclude:
         scan += ["--exclude", name]
-    ap = build_parser()
-    scanning = ap.parse_args(scan)
-    scanning.from_run = True
-    code = cmd_scan(scanning)
-    if code or not _load(work / "plan.json"):
+    code, found = _scan(build_parser().parse_args(scan))
+    if found is None:
         return code
-    print()
-    judging = ap.parse_args(["judge", "--judge", judge, "--work", str(work)] + (["--yes"] if args.yes else []))
-    judging.with_profile = True
-    code = cmd_judge(judging, runner)
-    if code:
-        return code
-    code = cmd_report(ap.parse_args(["report", "--judge", judge, "--yes", "--work", str(work), "--out", str(out)]),
-                      runner)
-    if code == 0 and _interactive() and not args.no_open:
-        webbrowser.open((out / "report.html").resolve().as_uri())
-    return code
+    window = "last %s days" % args.since[:-1] if _SINCE.match(args.since) else "since %s" % args.since
+    agents = " · ".join("%d %s" % (n, AGENT_NAMES.get(a, a)) for a, n in sorted(found["sessions"].items()))
+    t.say("%s Read %-22s %s" % (tick, _pluralise(sum(found["sessions"].values()), "session"), t.paint(agents, "dim")))
+    if not found["kept"]:
+        t.say("No finished pieces of work in the %s. Try a longer window, like --since 60d." % window)
+        return 0
+    t.say("%s Found %-21s %s" % (tick, _pluralise(found["kept"], "piece") + " of work", t.paint(
+        window + (", sampled down to %d" % args.max_episodes if found["sampled"] else ""), "dim")))
+    t.say(t.paint("  %s holds excerpts of your prompts (keys and passwords redacted). Keep it to yourself."
+                  % term.home(work), "dim"))
+    t.say()
+
+    todo = _judge_todo(work, 1)
+    calls = len(todo) + 1  # every episode still to score, then the profile
+    cached = found["kept"] - len(todo)
+    box = ["Your own %s scores your work, on your plan." % AGENT_NAMES.get(judge, judge),
+           "%s · about %s%s" % (_pluralise(calls, "call"), _minutes(calls),
+                                " · %d already scored" % cached if cached else "")]
+    if not _confirm(_box(t, box), args.yes, "Continue? %s" % t.paint("[y/N] ", "dim")):
+        return 1
+    t.say()
+
+    failure, unjudged, profile = None, 0, None
+    with term.Progress(t, calls, SECONDS_PER_CALL) as bar:
+        _, unjudged, failure = _judge_each(work, todo, judge, runner, lambda *_: bar.step())
+        signals, scores = _load(work / "signals.json"), _collect_scores(work)
+        judged = [s for s in scores if is_judged(s)]
+        if failure is None and judged:
+            bar.note("Writing your profile…")
+            try:
+                profile = judge_report(scores, signals, judge, **_judge_kwargs(runner))
+            except JudgeFailed as exc:
+                failure = exc
+            bar.step()
+    if failure:
+        return _stopped(judge, failure, len(judged))
+    if not judged:
+        other = "codex" if judge == "claude" else "claude"
+        print("aq: none of your work could be scored, so there is no report. Try again in a minute; if it "
+              "keeps happening, try scoring with --judge %s." % other, file=sys.stderr)
+        return 1
+    if profile.get("status") != "judged":
+        print("aq: the judge could not write the profile: %s" % profile.get("error", ""), file=sys.stderr)
+        return 1
+    _dump(work / "profile.json", profile)
+    t.say("%s Scored %s%s" % (tick, _pluralise(len(judged), "piece") + " of work",
+                              t.paint(" · %d couldn't be scored and were left out" % unjudged, "dim")
+                              if unjudged else ""))
+    t.say()
+
+    from aq.report import first_screen
+    paths, public = _write_report(work, out, judge, signals, scores, profile)
+    opened = _interactive() and not args.no_open
+    if opened:
+        webbrowser.open(paths["report"].resolve().as_uri())
+    term.score_card(t, public, first_screen(public, profile), paths["report"], opened)
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:

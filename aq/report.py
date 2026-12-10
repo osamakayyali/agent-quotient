@@ -354,6 +354,16 @@ def _headline(axes: Dict[str, Optional[float]], focus: dict) -> str:
     return head + (" %s is next." % AXIS_NAMES[nxt] if nxt and nxt != strong else "")
 
 
+def first_screen(public: dict, profile: dict) -> dict:
+    """What the report's first screen says, for the terminal card too: the scores as shown (one decimal),
+    the focus, the headline and the two-week goal."""
+    shown = {a: None if v is None else round(v, 1) for a, v in public["axes"].items()}
+    focus = _focus(profile if isinstance(profile, dict) else {}, shown)
+    step = focus["step"]
+    return {"axes": shown, "focus": focus, "headline": _headline(shown, focus),
+            "goal": _goal(step["axis"], shown[step["axis"]]) if step else None}
+
+
 def _summary(agg: dict, public: dict, scores: List[dict], deltas: Dict[str, Optional[float]], focus: dict) -> str:
     """The first screen: who you are as a builder, the numbers behind it, and one thing to try next."""
     if not agg["judged"]:
@@ -801,12 +811,12 @@ def render_report(signals: dict, scores: List[dict], profile: dict, public: dict
     profile = profile if isinstance(profile, dict) else {}
     history = [h for h in history or [] if isinstance(h, dict)]
     # Every judgement on the page (levels, ties, headline, goal) reads the score as shown, to one decimal.
-    shown = {a: None if v is None else round(v, 1) for a, v in public["axes"].items()}
+    screen = first_screen(public, profile)
+    shown, focus = screen["axes"], screen["focus"]
     agg = {**public["episodes"], "axes": shown}
     judged = bool(agg["judged"])
     others = bench.for_version(bench.load() if benchmark is None else benchmark, public["rubric_version"])
     deltas = levels.deltas(public["axes"], history[-1]) if history else {}
-    focus = _focus(profile, shown)
     template = string.Template(TEMPLATE_PATH.read_text(encoding="utf-8"))
     folds = [
         ("why", "Why each score", "What the scorer saw on each axis, and what the next level looks like.",

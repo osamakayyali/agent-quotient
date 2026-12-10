@@ -1,6 +1,6 @@
 {
   "name": "aq",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AQ (Agent Quotient): scores how you work with Claude Code and Codex on five axes, from your local transcripts, scored by your own session. Nothing is uploaded.",
   "author": {
     "name": "Osama Kayyali"

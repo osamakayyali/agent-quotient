@@ -457,8 +457,12 @@ class RunTests(CliCase):
         code, out, _, opened = self.run_all(runner=runner, interactive=True)
         self.assertEqual(code, 0)
         n = len(json.loads((self.dir / "aq-report" / "work" / "plan.json").read_text()))
-        self.assertIn("This will make %d calls" % (n + 1), out)  # the profile is counted in the one yes
-        self.assertIn("then your profile", out)
+        self.assertIn("%d calls" % (n + 1), out)  # the profile is counted in the one yes
+        self.assertIn("Scored %d pieces of work" % n, out)
+        self.assertNotIn("\033[", out)  # not a terminal, so no colour codes
+        if HAS_REPORT:
+            self.assertIn("Try next", out)
+            self.assertIn("aq-report/report.html", out)
         self.assertEqual((runner.calls, runner.report_calls), (n, 1 if HAS_REPORT else 0))
         if HAS_REPORT:
             self.assertTrue((self.dir / "aq-report" / "report.html").exists())
@@ -491,7 +495,7 @@ class RunTests(CliCase):
         runner = FakeRunner(values=(5,))
         code, out, _, _ = self.run_all(runner=runner, claude=self.dir / "none", codex=self.dir / "none")
         self.assertEqual((code, runner.calls), (0, 0))
-        self.assertNotIn("This will make", out)
+        self.assertNotIn("calls", out)
 
     def test_named_commands_still_work(self):
         code, out, _ = self.run_cli(["pending", "--work", str(self.dir / "w")])

@@ -1,6 +1,6 @@
 {
   "name": "agent-quotient",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Your AQ: how well you work with Claude Code and Codex, scored from your own local history",
   "bin": {
     "agent-quotient": "bin/agent-quotient.js"
