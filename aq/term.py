@@ -168,5 +168,4 @@ def score_card(t: Term, public: dict, screen: dict, report_path, opened: bool) -
                       "read.", "dim"))
     t.say("%s Report  %s%s" % (t.paint(t.sym("→", "->"), "cyan"), home(report_path),
                                t.paint("  (opened in your browser)", "dim") if opened else ""))
-    t.say(t.paint("scores.json, share.svg and aq-badge.svg are safe to share. The report quotes your prompts, "
-                  "so keep it to yourself.", "dim"))
+    t.say(t.paint("Safe to share: scores.json, share.svg, aq-badge.svg. Keep report.html private.", "dim"))

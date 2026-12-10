@@ -1,29 +1,19 @@
 # AQ: Agent Quotient
 
-**How well do you work with AI agents?** AQ reads your Claude Code and Codex history on your own
-machine and scores how you work with them, on five axes, with an archetype, your patterns and
-growth edges to work on.
-
-> Open source. Runs on your machine. AQ uploads nothing; scoring goes through your own Claude Code
-> or Codex, on your own plan.
-
-```
-Example
-Shipping     7.5   ███████▌
-Direction    6.0   ██████
-Craft        4.5   ████▌
-User sense   8.0   ████████
-Foresight    5.0   █████
-Archetype: The User Champion
-```
-
-## Run it
-
-In a terminal:
+**How well do you work with AI agents?** One command reads your Claude Code and Codex history on
+your own machine and scores how you work, on five axes, with the one thing to try next.
 
 ```bash
 npx agent-quotient
 ```
+
+<p align="center"><img src="docs/aq-demo.gif" alt="AQ running in a terminal: it finds 42 pieces of work, asks once, scores them with a live progress bar, then shows five score bars and what to try next" width="720"></p>
+<p align="center"><sub>Example run on made-up demo history, sped up.</sub></p>
+
+> Open source. Runs on your machine. AQ uploads nothing; scoring goes through your own Claude Code
+> or Codex, on your own plan.
+
+## Run it
 
 You need Claude Code or Codex, and Python 3.9 or newer (on a Mac it comes with the Xcode command line tools).
 

@@ -647,8 +647,8 @@ def cmd_run(args, runner=None) -> int:
         return 0
     t.say("%s Found %-21s %s" % (tick, _pluralise(found["kept"], "piece") + " of work", t.paint(
         window + (", sampled down to %d" % args.max_episodes if found["sampled"] else ""), "dim")))
-    t.say(t.paint("  %s holds excerpts of your prompts (keys and passwords redacted). Keep it to yourself."
-                  % term.home(work), "dim"))
+    t.say(t.paint("  Excerpts saved to %s, keys and passwords redacted. Keep them private." % term.home(work),
+                  "dim"))
     t.say()
 
     todo = _judge_todo(work, 1)
