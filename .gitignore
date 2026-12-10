@@ -6,3 +6,5 @@ report.html
 scores.json
 share.svg
 .superpowers/
+*.tgz
+node_modules/

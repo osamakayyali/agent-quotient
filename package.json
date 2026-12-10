@@ -1,0 +1,30 @@
+{
+  "name": "agent-quotient",
+  "version": "0.1.0",
+  "description": "Your AQ: how well you work with Claude Code and Codex, scored from your own local history",
+  "bin": {
+    "agent-quotient": "bin/agent-quotient.js"
+  },
+  "files": [
+    "bin/",
+    "aq/",
+    "!**/__pycache__/",
+    "run_aq.py",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/osamakayyali/agent-quotient.git"
+  },
+  "homepage": "https://github.com/osamakayyali/agent-quotient#readme",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "ai-agents",
+    "cli"
+  ],
+  "license": "MIT"
+}

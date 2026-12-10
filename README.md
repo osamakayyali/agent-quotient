@@ -4,7 +4,8 @@
 machine and scores how you work with them, on five axes, with an archetype, your patterns and
 growth edges to work on.
 
-> Open source. Runs on your machine; your prompts never leave it.
+> Open source. Runs on your machine. AQ uploads nothing; scoring goes through your own Claude Code
+> or Codex, on your own plan.
 
 ```
 Example
@@ -18,9 +19,28 @@ Archetype: The User Champion
 
 ## Run it
 
-Python 3.9 or newer, nothing else to install.
+In a terminal:
 
-**Claude Code**
+```bash
+npx agent-quotient
+```
+
+You need Claude Code or Codex, and Python 3.9 or newer (on a Mac it comes with the Xcode command line tools).
+
+AQ reads your history, says how many pieces of work it found and how long scoring will take, and
+asks once before it starts. Your own `claude` (or `codex`) scores each piece in a short headless
+run on your plan. When it is done it opens `~/aq-report/report.html`.
+
+Options: `npx agent-quotient --since 60d` for a longer window, `--project NAME` for one project,
+`--exclude NAME` to skip one, `--judge codex` to score with Codex.
+
+**Without Node**
+
+```bash
+git clone https://github.com/osamakayyali/agent-quotient && python3 agent-quotient/run_aq.py
+```
+
+**Or inside Claude Code**
 
 ```
 /plugin marketplace add osamakayyali/agent-quotient
@@ -28,7 +48,7 @@ Python 3.9 or newer, nothing else to install.
 /aq:run
 ```
 
-**Codex**
+**Or inside Codex**
 
 ```bash
 git clone https://github.com/osamakayyali/agent-quotient ~/agent-quotient
@@ -36,20 +56,13 @@ mkdir -p ~/.codex/skills && cp -r ~/agent-quotient/codex-skill/aq ~/.codex/skill
 ```
 
 Then ask Codex: "what's my AQ?" Codex scores everything in one session, so it looks at up to
-20 episodes rather than 60.
-
-Either way, your agent scans your history, tells you how many episodes it found, and asks before
-scoring. Scoring takes a few minutes and uses your own plan, about one short run per episode.
-When it is done it opens `~/aq-report/report.html`.
-
-Options: `/aq:run --since 60d` for a longer window, `--project NAME` for one project,
-`--exclude NAME` to skip one.
+20 pieces of work rather than 60.
 
 ## What happens to your data
 
 - AQ reads `~/.claude/projects` and `~/.codex/sessions` on your machine. It never uploads them.
 - API keys, tokens, passwords and email addresses are redacted before any text reaches the
-  scorer, and the scorer is the agent session you are already using.
+  scorer, and the scorer is your own Claude Code or Codex, on your own plan.
 - You get four files in `~/aq-report`:
   - `report.html` quotes your own prompts. **Keep it to yourself.**
   - `scores.json` holds numbers and labels only. Safe to share.
