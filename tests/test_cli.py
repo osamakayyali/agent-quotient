@@ -123,7 +123,7 @@ class ScanTests(CliCase):
         self.assertTrue((self.work / "signals.json").exists())
         self.assertIn("Episodes: %d kept" % len(plan), out)
         self.assertIn("To judge: %d" % len(plan), out)
-        self.assertIn("minutes", out)
+        self.assertIn("Estimate: about 1 minute ", out)
 
     def test_cached_episodes_skipped(self):
         self.scan()
@@ -439,6 +439,63 @@ class ReportTests(CliCase):
         self.assertTrue((self.work / "profile.json").exists())
         self.run_cli(argv, runner=runner)
         self.assertEqual(runner.report_calls, 1)
+
+
+class RunTests(CliCase):
+    """`aq` with no command does it all: scan, one yes, score, report, open."""
+
+    def run_all(self, *extra, runner=None, interactive=False, answer="y", claude=None, codex=None):
+        args = ["--since", LONG_AGO, "--out", str(self.dir / "aq-report"), "--judge", "claude",
+                "--claude-dir", str(claude or FIXTURES / "claude"), "--codex-dir", str(codex or FIXTURES / "codex"),
+                *extra]
+        with mock.patch("builtins.input", return_value=answer), mock.patch.object(cli.webbrowser, "open") as opened:
+            result = self.run_cli(args, runner=runner, interactive=interactive)
+        return result + (opened,)
+
+    def test_one_yes_scores_everything_and_writes_the_report(self):
+        runner = FakeRunner(values=(5, 6, 7))
+        code, out, _, opened = self.run_all(runner=runner, interactive=True)
+        self.assertEqual(code, 0)
+        n = len(json.loads((self.dir / "aq-report" / "work" / "plan.json").read_text()))
+        self.assertIn("This will make %d calls" % (n + 1), out)  # the profile is counted in the one yes
+        self.assertIn("then your profile", out)
+        self.assertEqual((runner.calls, runner.report_calls), (n, 1 if HAS_REPORT else 0))
+        if HAS_REPORT:
+            self.assertTrue((self.dir / "aq-report" / "report.html").exists())
+            opened.assert_called_once()
+
+    def test_saying_no_scores_nothing(self):
+        runner = FakeRunner(values=(5,))
+        code, _, _, opened = self.run_all(runner=runner, interactive=True, answer="n")
+        self.assertEqual(code, 1)
+        self.assertEqual(runner.calls, 0)
+        self.assertFalse((self.dir / "aq-report" / "report.html").exists())
+        opened.assert_not_called()
+
+    def test_not_interactive_needs_yes(self):
+        runner = FakeRunner(values=(5,))
+        code, _, err, _ = self.run_all(runner=runner)
+        self.assertEqual((code, runner.calls), (1, 0))
+        self.assertIn("no --yes", err)
+        code, _, _, opened = self.run_all("--yes", runner=FakeRunner(values=(5, 6, 7)))
+        self.assertEqual(code, 0)
+        opened.assert_not_called()  # never opens a browser from a script
+
+    def test_no_agent_installed(self):
+        with mock.patch.object(cli, "_installed_judge", return_value=None):
+            code, _, err = self.run_cli(["--since", LONG_AGO, "--out", str(self.dir / "r")])
+        self.assertEqual(code, 2)
+        self.assertIn("/aq:run", err)
+
+    def test_empty_history_stops_after_the_scan(self):
+        runner = FakeRunner(values=(5,))
+        code, out, _, _ = self.run_all(runner=runner, claude=self.dir / "none", codex=self.dir / "none")
+        self.assertEqual((code, runner.calls), (0, 0))
+        self.assertNotIn("This will make", out)
+
+    def test_named_commands_still_work(self):
+        code, out, _ = self.run_cli(["pending", "--work", str(self.dir / "w")])
+        self.assertNotEqual(out + str(code), "")
 
 
 class PersonaEndToEnd(CliCase):

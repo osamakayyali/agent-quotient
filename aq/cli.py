@@ -16,7 +16,9 @@ Everything between the commands lives in the work directory (default ./work):
 import argparse
 import json
 import re
+import shutil
 import sys
+import webbrowser
 from collections import Counter
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
@@ -233,9 +235,11 @@ def cmd_scan(args) -> int:
                                          if info["sampled"] else ""))
     cached = info["kept"] - len(plan)
     print("To judge: %d (%d already scored)" % (len(plan), cached))
+    if getattr(args, "from_run", False):  # `run` goes straight on and gives its own estimate
+        return 0
     if plan:
-        print("Estimate: about %d minutes for one run each (~%ds per call)"
-              % (max(1, round(len(plan) * SECONDS_PER_CALL / 60)), SECONDS_PER_CALL))
+        print("Estimate: about %s for one run each (~%ds per call)"
+              % (_minutes(len(plan)), SECONDS_PER_CALL))
         print("Next: score them with `judge`, or in your own agent with `pending`, `prompt` and `submit`")
     else:
         print("Next: `report`")
@@ -263,10 +267,13 @@ def _judge_kwargs(runner) -> dict:
     return {"runner": runner} if runner is not None else {}
 
 
+def _minutes(calls: int) -> str:
+    return _pluralise(max(1, round(calls * SECONDS_PER_CALL / 60)), "minute")
+
+
 def _calls_message(calls: int, judge: str, detail: str = "") -> str:
-    minutes = max(1, round(calls * SECONDS_PER_CALL / 60))
-    return "This will make %d calls to %s on your plan%s (about %d min)." % (
-        calls, JUDGE_LABEL[judge], detail, minutes)
+    return "This will make %d calls to %s on your plan%s (about %s)." % (
+        calls, JUDGE_LABEL[judge], detail, _minutes(calls))
 
 
 def _stopped(judge: str, exc: Exception, kept: int) -> int:
@@ -296,6 +303,9 @@ def cmd_judge(args, runner=None) -> int:
     calls = sum(missing for _, missing in todo)
     detail = " (%s x %d)" % (_pluralise(len(todo), "episode"), repeat) if repeat > 1 else \
         " (%s)" % _pluralise(len(todo), "episode")
+    if getattr(args, "with_profile", False):  # `run` writes the profile next, under this same yes
+        calls += 1
+        detail = detail[:-1] + ", then your profile)"
     if not _confirm(_calls_message(calls, args.judge, detail), args.yes):
         return 1
 
@@ -553,10 +563,65 @@ def cmd_compare(args) -> int:
     return 0
 
 
+REPORT_DIR = "~/aq-report"
+
+
+def _installed_judge() -> Optional[str]:
+    return next((name for name in ("claude", "codex") if shutil.which(name)), None)
+
+
+def cmd_run(args, runner=None) -> int:
+    """Everything in one go: scan, one confirmation, score, write the report, open it."""
+    judge = args.judge or _installed_judge()
+    if judge is None:
+        print("AQ scores your work with your own Claude Code or Codex, and neither `claude` nor `codex` "
+              "is on your PATH. Install one, or run AQ inside Claude Code with /aq:run.", file=sys.stderr)
+        return 2
+    out = Path(args.out).expanduser()
+    work = out / "work"
+    scan = ["scan", "--out", str(work), "--since", args.since, "--max-episodes", str(args.max_episodes),
+            "--claude-dir", args.claude_dir, "--codex-dir", args.codex_dir]
+    for name in args.project:
+        scan += ["--project", name]
+    for name in args.exclude:
+        scan += ["--exclude", name]
+    ap = build_parser()
+    scanning = ap.parse_args(scan)
+    scanning.from_run = True
+    code = cmd_scan(scanning)
+    if code or not _load(work / "plan.json"):
+        return code
+    print()
+    judging = ap.parse_args(["judge", "--judge", judge, "--work", str(work)] + (["--yes"] if args.yes else []))
+    judging.with_profile = True
+    code = cmd_judge(judging, runner)
+    if code:
+        return code
+    code = cmd_report(ap.parse_args(["report", "--judge", judge, "--yes", "--work", str(work), "--out", str(out)]),
+                      runner)
+    if code == 0 and _interactive() and not args.no_open:
+        webbrowser.open((out / "report.html").resolve().as_uri())
+    return code
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="aq",
                                  description="Profile how you use Claude Code and Codex.")
-    sub = ap.add_subparsers(dest="cmd", metavar="{scan,judge,report,pending,prompt,submit,compare,benchmark}")
+    sub = ap.add_subparsers(dest="cmd", metavar="{run,scan,judge,report,pending,prompt,submit,compare,benchmark}")
+
+    run = sub.add_parser("run", help="do it all: scan, score with your own agent, write and open the report "
+                                     "(the default when no command is given)")
+    run.add_argument("--since", default="30d", help="30d or YYYY-MM-DD (default 30d)")
+    run.add_argument("--project", action="append", default=[], help="only this project; repeatable")
+    run.add_argument("--exclude", action="append", default=[], help="skip this project; repeatable")
+    run.add_argument("--max-episodes", type=int, default=60)
+    run.add_argument("--judge", choices=("claude", "codex"), default=None,
+                     help="which agent scores (default: claude if installed, else codex)")
+    run.add_argument("--out", default=REPORT_DIR, help="where the report goes (default %s)" % REPORT_DIR)
+    run.add_argument("--yes", action="store_true", help="skip the confirmation")
+    run.add_argument("--no-open", action="store_true", help="don't open the report when done")
+    run.add_argument("--claude-dir", default=DEFAULT_CLAUDE_DIR, help=argparse.SUPPRESS)
+    run.add_argument("--codex-dir", default=DEFAULT_CODEX_DIR, help=argparse.SUPPRESS)
 
     scan = sub.add_parser("scan", help="read your sessions and plan what to judge")
     scan.add_argument("--claude-dir", default=DEFAULT_CLAUDE_DIR)
@@ -616,7 +681,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None, runner=None) -> int:
     ap = build_parser()
-    args = ap.parse_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    # Plain `aq` (or only options, like `aq --since 60d`) means `run`.
+    args = ap.parse_args(["run"] + argv if not argv or argv[0].startswith("-") and argv[0] not in ("-h", "--help")
+                         else argv)
+    if args.cmd == "run":
+        return cmd_run(args, runner)
     if args.cmd == "scan":
         return cmd_scan(args)
     if args.cmd == "judge":
